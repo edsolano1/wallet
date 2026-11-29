@@ -126,10 +126,6 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .legend .grp{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
 .legend .grp:first-child{margin-top:0}
 .ringwrap{display:flex;justify-content:center;padding:4px 0}
-/* The home bar turning into the ring: the bar's colors crossfade into the ring's as it bends. */
-.morph{position:fixed;z-index:25;pointer-events:none;overflow:hidden}
-.morph i{position:absolute;inset:0;border-radius:inherit}
-.morph i+i{-webkit-mask:radial-gradient(closest-side,transparent 66%,#000 67%,#000 93%,transparent 94%);mask:radial-gradient(closest-side,transparent 66%,#000 67%,#000 93%,transparent 94%)}
 /* Category pop-up: springs out of the slice that was tapped; X or a tap outside closes it. */
 .pop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px 16px;background:rgba(0,0,0,.5);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .25s ease both}
@@ -418,6 +414,26 @@ button:active:not(:disabled),.freed:active{transform:scale(.96)}
   .rise,.skel,.cday.sel.pick,.cday.today .n,.sheet,.sheet .card,.sheet .card>*,.toast,.owed[open] .list>*,.owed[open] .note,.menu #t-move-tile .ic svg{animation:none}
   button,.tile,.menu button,.arow,.cday,.paybar,.freed{transition:none}
 }
+/* Upcoming bills (Nov 29): one line per bill, and each pay cycle folds up to its total. */
+.row.bl{grid-template-columns:46px minmax(0,1fr) auto;align-items:baseline;gap:0 8px;padding:7px 0}
+.row.bl .dt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.bl .m{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
+.row.bl .m .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.bl .m .tg{flex:none;font-size:11.5px;font-weight:500;color:var(--muted)}
+.row.bl .a{font-size:14px}
+.row.bl.paid .m .nm{color:var(--muted)}
+.row.bl .more{display:none;grid-column:2/-1;font-size:12px;color:var(--muted);padding-top:3px}
+.row.bl.open .more{display:block}
+.row.bl.sum{padding-top:9px}
+.fold .foldhead{all:unset;display:flex;flex-direction:column;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;padding-right:28px}
+.fold .foldhead::after{content:"";position:absolute;right:4px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-30%) rotate(-135deg);transition:transform .25s var(--glide)}
+.fold.shut .foldhead::after{transform:translateY(-70%) rotate(45deg)}
+.fold .foldhead:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
+.fold .foldbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s var(--glide),opacity .25s}
+.fold .foldin{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.fold.shut .foldbody{grid-template-rows:0fr;opacity:0}
+.fold.shut{gap:0}
+@media (prefers-reduced-motion:reduce){.fold .foldbody,.fold .foldhead::after{transition:none}}
 /* ---- Interface pass (Nov 26): a top bar that stays put, one menu pattern, calmer lists, easier popups. ---- */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sheet textarea:focus-visible,.sheet .share input:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -837,22 +853,14 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // Tapping the home bar bends it into the ring on the where-it-went screen.
   const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   function morphToRing(){
-    const bar=$("bar-fill"), from=bar.getBoundingClientRect();
-    location.hash="spent";showNow();
-    const ring=$("sp-ring"), to=ring.getBoundingClientRect();
-    if(calm||!last||!to.width||!from.width)return;
-    const m=plan(last), stops=(ps,unit)=>{const T=Math.max(ps.reduce((s,p)=>s+p.v,0),1);let at=0;
-      return ps.map(p=>{const a=at/T*unit,b=(at+p.v)/T*unit;at+=p.v;return `${paint(p)} ${a.toFixed(2)}${unit===360?"deg":"%"} ${b.toFixed(2)}${unit===360?"deg":"%"}`}).join(",")};
-    const o=el("div","morph"), lin=el("i"), con=el("i");
-    lin.style.background=`linear-gradient(90deg,${stops(slices(m,false),100)})`;
-    con.style.background=`conic-gradient(${stops(slices(m,true),360)})`;
-    o.append(lin,con);document.body.append(o);ring.style.visibility="hidden";
-    const box=r=>({left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
-    const t={duration:640,fill:"forwards"};
-    const a=o.animate([{...box(from),borderRadius:"999px"},{...box(to),borderRadius:"50%"}],{...t,easing:"cubic-bezier(.6,0,.2,1)"});
-    lin.animate([{opacity:1},{opacity:1,offset:.3},{opacity:0,offset:.72}],t);
-    con.animate([{opacity:0,transform:"rotate(-140deg)"},{opacity:0,offset:.28},{opacity:1,transform:"rotate(0deg)"}],{...t,easing:"cubic-bezier(.3,0,.2,1)"});
-    a.onfinish=()=>{ring.style.visibility="";o.remove()};
+    location.hash="spent";
+    if(calm)return;
+    const arcs=[...$("sp-ring").querySelectorAll("[data-key]")], mid=[...$("sp-ring").querySelectorAll("text")];
+    const T=arcs.length||1;
+    arcs.forEach((e,i)=>{e.setAttribute("pathLength","100");
+      const a=e.animate([{strokeDasharray:"0 100"},{strokeDasharray:"100 0"}],{duration:420,delay:140+i*70,easing:"cubic-bezier(.3,0,.2,1)",fill:"backwards"});
+      a.onfinish=a.oncancel=()=>e.removeAttribute("pathLength")});
+    mid.forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:300,delay:140+T*70,fill:"backwards"}));
   }
 
   // Which slice the ring is showing; survives a data refresh while its pop-up is open.
@@ -1374,40 +1382,53 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const b=w.bills;$("t-bills-tile").hidden=!b;if(!b)return;
     const span=c=>`${fmt(c.from)} – ${fmt(c.to)}`;
     $("t-bills").textContent=money(b.now.left)+" after";
-    const row=(m,a,d,cls,ac)=>{const r=el("div","row"+(cls?" "+cls:""));r.append(el("div","m",m),el("div","a"+(ac?" "+ac:""),a),el("div","d",d||""));return r};
+    // One line per bill: date, what it is (with a short tag), amount. A row with more to say
+    // (the credit cards) opens a second line when tapped.
+    const row=(when,m,a,tag,cls,ac,more)=>{const r=el("div","row bl"+(cls?" "+cls:""));
+      const n=el("div","m");n.append(el("span","nm",m));if(tag)n.append(el("span","tg",tag));
+      r.append(el("div","dt",when||""),n,el("div","a"+(ac?" "+ac:""),a));
+      if(more){r.classList.add("tap");r.append(el("div","more",more));r.onclick=()=>r.classList.toggle("open")}
+      return r};
     // Money coming in is green, money going out is red, paid bills are crossed off.
     const tone=n=>n<0?"out":"in", outTone=n=>n>0?"out":"in";
     const out=n=>(n>0?"−":"+")+money(Math.abs(n));
-    const bill=i=>row(i.what,i.paid?money(i.amount):out(i.amount),
-      `${fmt(i.due)}${i.card?" · on a card":""}${i.saved?" · waiting in Chase Savings":""}${i.move?(i.paid?" · moved ✓":" · you move it"):(i.paid?" · paid ✓":"")}${i.est?" · estimate":""}`,i.paid?"paid":"",i.paid||i.saved?"":"out");
-    function head(box,title,left,sub,owedLine){
-      box.innerHTML="";const S=el("div","cardhead");S.append(el("div","eyebrow",title));
-      const f=el("div","fundrow");f.append(el("b",null,money(left)),el("span",null,sub));S.append(f);
-      if(owedLine)S.append(el("div","note",owedLine));
+    const short=s=>s?fmt(s):"";
+    const tagOf=i=>[i.card?"card":"",i.saved?"in savings":"",i.move?(i.paid?"moved ✓":"you move"):(i.paid?"paid ✓":""),i.est?"est.":""].filter(Boolean).join(" · ");
+    const bill=i=>row(short(i.due),i.what,i.paid?money(i.amount):out(i.amount),tagOf(i),i.paid?"paid":"",i.paid||i.saved?"":"out");
+    // Each pay cycle folds up to just its total; the phone remembers which ones are folded.
+    const fold=store("wallet.billfold")||{next:true,later:true};
+    function head(box,id,title,left,sub,owedLine){
+      box.innerHTML="";box.classList.add("fold");box.classList.toggle("shut",!!fold[id]);
+      const S=el("button","cardhead foldhead");S.type="button";S.setAttribute("aria-expanded",String(!fold[id]));
+      const t=el("div","eyebrow",title);S.append(t);
+      const f=el("div","fundrow");const big=el("b",null,money(left));if(left<0)big.style.color="var(--bad)";
+      f.append(big,el("span",null,sub));S.append(f);
+      S.onclick=()=>{fold[id]=!fold[id];store("wallet.billfold",fold);box.classList.toggle("shut",!!fold[id]);S.setAttribute("aria-expanded",String(!fold[id]))};
       box.append(S);
-      const L=el("div","list");box.append(L);return L;
+      const body=el("div","foldbody"),inn=el("div","foldin");if(owedLine)inn.append(el("div","note",owedLine));
+      const L=el("div","list");inn.append(L);body.append(inn);box.append(body);return L;
     }
     const owed=(w.owed&&w.owed.total)||0;
-    const N=b.now, L1=head($("bills-now"),"This pay cycle · "+span(N),N.left,"left after bills and cards",
+    const N=b.now, L1=head($("bills-now"),"now","This pay cycle · "+span(N),N.left,"left after bills and cards",
       owed?`About ${money(N.left_if_owed)} once the ${money(owed)} owed to you comes in.`:"");
-    $("bills-now").querySelector(".fundrow b").style.color=N.left<0?"var(--bad)":"";
-    L1.append(row(b.account,money(b.cash),"in checking now","",tone(b.cash)));
-    // All the cards as one bill: he pays them off together.
-    if(b.cards.length)L1.append(row("Credit cards",out(b.card_total),b.cards.map(c=>`${c.name} ${c.owe<0?"+"+money(-c.owe):money(c.owe)}`).join(" · "),"",outTone(b.card_total)));
+    L1.append(row("now",b.account,money(b.cash),"","",tone(b.cash)));
+    // All the cards as one bill: he pays them off together. Tap for each card.
+    if(b.cards.length)L1.append(row("",`Credit cards`,out(b.card_total),`${b.cards.length} cards`,"",outTone(b.card_total),
+      b.cards.map(c=>`${c.name} ${c.owe<0?"+"+money(-c.owe):money(c.owe)}`).join(" · ")));
     N.items.forEach(i=>L1.append(bill(i)));
-    if(N.spend>0)L1.append(row("Rest of your spending money",out(N.spend),"before payday","","out"));
-    L1.append(row("Left",money(N.left),"",'sum',tone(N.left)));
-    const X=b.next, L2=head($("bills-next"),"Next pay cycle · "+span(X),X.left,"left at the end of it","");
-    $("bills-next").querySelector(".fundrow b").style.color=X.left<0?"var(--bad)":"";
-    L2.append(row("Carried over",money(N.left),"from this cycle","",tone(N.left)));
-    L2.append(row("Paycheck",(X.paycheck?"+":"")+money(X.paycheck),fmt(X.from),"","in"));
+    if(N.spend>0)L1.append(row("","Rest of spending money",out(N.spend),"","","out"));
+    L1.append(row("","Left",money(N.left),"",'sum',tone(N.left)));
+    const X=b.next, L2=head($("bills-next"),"next","Next pay cycle · "+span(X),X.left,"left at the end of it","");
+    L2.append(row("","Carried over",money(N.left),"","",tone(N.left)));
+    L2.append(row(short(X.from),"Paycheck",(X.paycheck?"+":"")+money(X.paycheck),"","","in"));
     X.items.forEach(i=>L2.append(bill(i)));
-    L2.append(row("Spending money",out(X.spend),"your allowance this paycheck","","out"));
-    L2.append(row("Left",money(X.left),"",'sum',tone(X.left)));
+    L2.append(row("","Spending money",out(X.spend),"allowance","","out"));
+    L2.append(row("","Left",money(X.left),"",'sum',tone(X.left)));
     const later=b.later||[];$("bills-later").hidden=!later.length;
-    if(later.length){const box=$("bills-later");box.innerHTML="";
-      box.append(el("div","eyebrow","After that"));
-      const L=el("div","list");later.forEach(i=>L.append(bill(i)));box.append(L)}
+    if(later.length){const due=later.filter(i=>!i.paid).reduce((s,i)=>s+i.amount,0);
+      const L=head($("bills-later"),"later","After that",due,`${later.length} bill${later.length>1?"s":""} coming`,"");
+      $("bills-later").querySelector(".fundrow b").style.color="";
+      later.forEach(i=>L.append(bill(i)))}
   }
 
   function drawPaychecks(w){
