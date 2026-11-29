@@ -106,6 +106,8 @@ FUND_SPENT = [
     ("UA Tech 2.0 half-zip, Amazon", 19.58),                     # 114-3420614-6446634, arrives Dec 1
     # Nov 26, logitech.com order US05227819 (refurbished): $89.99 - $18 educator code + $6.55 tax, on a Visa.
     ("Logitech MX Master 4 mouse (business expense), Logitech", 78.54),
+    # Nov 29, feetures.com through the Shop app, Sapphire: $56.52 + $5.14 tax - $15 Shop welcome promo.
+    ("Feetures crew socks, 4 pairs, feetures.com", 46.66),
 ]
 # Ordered but charged only when it ships: kept out of what's left so the fund doesn't look bigger.
 FUND_HELD = [("Philips i9000 shaver", 218.18)]
@@ -122,7 +124,6 @@ FUND_WATCH = [
     ("Acer X32 X monitor", 649.99, "Paid $709.14 at Micro Center. Amazon is $649.99 now; if it drops below that, reorder on Amazon and return by Dec 8."),
     ("Philips i9000 shaver", 199.99, "Ordered on Amazon for $218.19; switch if it's under $199.99 elsewhere."),
     ("Babbel Lifetime", 199.20, "Buy at $159 or less. Probably won't fit the fund."),
-    ("Feetures Crew socks, 3 more pairs", 43.20, "Wait for the January sale; buy if it beats $14.40 a pair."),
 ]
 # The fund is temporary: its home tile goes away after this day.
 FUND_SHOW_UNTIL = date(2027, 1, 31)
@@ -138,6 +139,7 @@ FUND_INFO = [
     # delivery from the Delivered emails, as of Nov 28.
     ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 21"}),
     ("feetures quarter", {"img": "https://m.media-amazon.com/images/I/71spzRQA4DL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 23"}),
+    ("feetures.com", {"status": "Ordered Nov 29, arriving about Dec 8"}),
     ("feetures crew", {"img": "https://m.media-amazon.com/images/I/71LtJFLcFDL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("solisnug", {"img": "https://m.media-amazon.com/images/I/71LP+b7ymLL._SS160_.jpg", "status": "Shipped, was due Nov 27"}),
     ("rainhol", {"img": "https://m.media-amazon.com/images/I/61SFj1A7vLL._SS160_.jpg", "status": "Shipped, was due Nov 27"}),
@@ -583,6 +585,8 @@ COVERED = [
     {"merchant": "amzn", "low": 1.00, "high": 300.00, "after": date(2026, 11, 19), "before": date(2026, 12, 8)},
     # The Logitech mouse (Nov 26, $78.54), from the fund; a business expense.
     {"merchant": "logitech", "low": 76.00, "high": 81.00, "after": date(2026, 11, 25), "before": date(2026, 12, 20)},
+    # Feetures crew socks, 4 pairs (Nov 29, $46.66 on Sapphire through the Shop app), from the fund.
+    {"merchant": "feetures", "low": 45.00, "high": 48.50, "after": date(2026, 11, 28), "before": date(2026, 12, 20)},
     # MicroPerfumes order (Nov 20): the $2.96 left after the gift card.
     {"merchant": "microperfumes", "low": 2.50, "high": 3.50, "after": date(2026, 11, 19), "before": date(2026, 11, 30)},
     # The shaver, charged when it ships.
@@ -1543,7 +1547,7 @@ def money_calendar(conn, today: date, ahead: int = 90) -> list[dict]:
 #  - Each actual card ends with a check against the bank: checking less cards, plus what the
 #    envelopes still owe checking, should equal the wallet.
 WALLET_FROM = date(2026, 10, 30)  # October's bonus paycheck; the chain starts that morning
-FUND_MERCHANTS = ("amazon", "micro center", "microperfume", "logitech")
+FUND_MERCHANTS = ("amazon", "micro center", "microperfume", "logitech", "feetures")
 FUND_TOPUPS = [(date(2026, 11, 22), 75.00), *FUND_REFILLS]  # decided in chat; counts until the transfer shows up
 # Fund buys paid partly in cash, which no bank sees. The Micro Center receipt (Nov 8) totals $709.14:
 # $409.14 on the Samsung card and $300 in cash from the Costco returns. Shown only; no bank effect.
