@@ -136,18 +136,18 @@ FUND_CLOSE = date(2027, 2, 5)
 # the item's name; "img" is the product photo from the order email, "status" replaces the small line.
 FUND_INFO = [
     # Pictures from his Amazon order history and the Logitech, MicroPerfumes and Micro Center emails;
-    # delivery from the Delivered emails, as of Nov 28.
+    # delivery from the Delivered emails and the Shopping chat's check of the order pages, as of Nov 29.
     ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 21"}),
     ("feetures quarter", {"img": "https://m.media-amazon.com/images/I/71spzRQA4DL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 23"}),
-    ("feetures.com", {"status": "Ordered Nov 29, arriving about Dec 8"}),
+    ("feetures.com", {"status": "Ordered Nov 29, not shipped yet, due about Dec 8"}),
     ("feetures crew", {"img": "https://m.media-amazon.com/images/I/71LtJFLcFDL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
-    ("solisnug", {"img": "https://m.media-amazon.com/images/I/71LP+b7ymLL._SS160_.jpg", "status": "Shipped, was due Nov 27"}),
-    ("rainhol", {"img": "https://m.media-amazon.com/images/I/61SFj1A7vLL._SS160_.jpg", "status": "Shipped, was due Nov 27"}),
+    ("solisnug", {"img": "https://m.media-amazon.com/images/I/71LP+b7ymLL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 27"}),
+    ("rainhol", {"img": "https://m.media-amazon.com/images/I/61SFj1A7vLL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 27"}),
     ("under-bed bins", {"img": "https://m.media-amazon.com/images/I/71MiJvCkMOL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("storm liner", {"img": "https://m.media-amazon.com/images/I/41aDehYgDzL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
-    ("tech 2.0", {"img": "https://m.media-amazon.com/images/I/81dcY+R-l2L._SS160_.jpg", "status": "Shipped, arriving Dec 1"}),
-    ("mx master", {"img": "https://resource.logitech.com/content/dam/logitech/en/products/refurbished/mx-master-4-refurbished/graphite/mx-master-4-refurb-graphite-top-angle-gallery-1.png", "status": "Shipped Nov 27"}),
+    ("tech 2.0", {"img": "https://m.media-amazon.com/images/I/81dcY+R-l2L._SS160_.jpg", "status": "Shipped, UPS, arriving Tue Dec 1"}),
+    ("mx master", {"img": "https://resource.logitech.com/content/dam/logitech/en/products/refurbished/mx-master-4-refurbished/graphite/mx-master-4-refurb-graphite-top-angle-gallery-1.png", "status": "Shipped Nov 27, FedEx, on the way"}),
     ("microperfumes", {"img": "https://cdn.shopify.com/s/files/1/0755/3607/2955/files/mp-4532-1000px-005_compact_cropped.jpg?v=1771543702", "delivered": True, "status": "Delivered Nov 27"}),
     ("i9000", {"img": "https://m.media-amazon.com/images/I/71Fc-pUr38L._SS160_.jpg"}),
     ("acer x32", {"img": "https://90a1c75758623581b3f8-5c119c3de181c9857fcb2784776b17ef.ssl.cf2.rackcdn.com/0680741_707018.jpg"}),
