@@ -792,7 +792,12 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const spend=Object.entries(cats).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
     const back=Object.entries(cats).filter(([,v])=>v<-0.005);
     const came=-back.reduce((s,[,v])=>s+v,0), share=spend.reduce((s,[,v])=>s+v,0), budget=w.allowance+came;
-    const pc=w.paycheck, bills=(w.bills&&w.bills.now&&w.bills.now.items)||[], head=[];
+    // From Dec 11 every paycheck carries half of each monthly bill: its two moves plus the halves,
+    // set aside on payday. The bills themselves are paid from that money, not from this paycheck.
+    const ev=w.even, head=[];let bills=(w.bills&&w.bills.now&&w.bills.now.items)||[];
+    if(ev&&ev.era)bills=bills.filter(b=>b.move);
+    if(ev)bills=bills.concat(ev.lines.map(l=>({what:l.what,amount:l.amount,paid:true,half:true})));
+    const pc=w.paycheck;
     const add=o=>{if(o.v>0.005)head.push(o)};
     const paid=bills.filter(b=>b.paid).reduce((s,b)=>s+b.amount,0), due=bills.filter(b=>!b.paid).reduce((s,b)=>s+b.amount,0);
     if(pc){
@@ -903,7 +908,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
         color="var(--tent)";title="Bills this pay cycle";amt=m.paid+m.due;
         say(`${money(m.paid)} paid · ${money(m.due)} still due`);
         rows=m.bills.map(b=>{const r=el("div","row");r.append(el("div","m",b.what),el("div","a out",cents(b.amount)),
-          el("div","d",(b.paid?"Paid ✓":`Due ${fmt(b.due)}`)+(b.card?" · on a card":"")+(b.est?" · estimate":"")));if(b.paid)r.style.opacity=.75;return r});
+          el("div","d",(b.half?"Set aside ✓":b.paid?"Paid ✓":`Due ${fmt(b.due)}`)+(b.card?" · on a card":"")+(b.est?" · estimate":"")));if(b.paid)r.style.opacity=.75;return r});
       }else if(k==="extra"){
         color="var(--teal)";say(`Left in checking from your ${cents(m.pc.amount)} paycheck after this cycle's ${money(m.paid+m.due)} of bills and your ${money(w.per_period)} of spending money. It isn't spending money; nothing is planned for it yet.`);
       }else if(k==="needs"){

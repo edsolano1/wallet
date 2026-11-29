@@ -518,6 +518,14 @@ def snapshot(conn, today: date) -> dict:
         "paychecks": wallet.paycheck_flow(conn, today),
         "to_move": wallet.money_moves(conn, today),
         "paycheck": _paycheck(conn, start),
+        # Even bills (his rule, Nov 28): this paycheck's halves, set aside on payday.
+        "even": {"era": start >= wallet.EVEN_FROM,
+                 "lines": [{"what": re.sub(r" \(.*\)$", "", x["what"]) + " (half)", "amount": x["amount"]}
+                           for x in wallet.even_bills(start)]
+                          + ([{"what": n.replace(", your half", "") + " (half)", "amount": round(x / 2, 2)}
+                              for n, x in wallet.OTHER_MONTHLY] if wallet.even_bills(start) else [])
+                          + ([{"what": "Bills money for December", "amount": wallet.EVEN_START_BILLS}]
+                             if start == wallet.EVEN_START else [])},
         "questions": questions,
         "banks": [{"name": b["name"], "ok": b["status"] == "healthy"} for b in banks],
         "updated": datetime.now(HOME).isoformat(timespec="seconds"),
