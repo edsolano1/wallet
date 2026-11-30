@@ -561,6 +561,10 @@ COUNTED = [
     (date(2026, 10, 19), "zelle payment to denisse", 25.00),
     (date(2026, 10, 30), "zelle payment to denisse", 10.00),
     (date(2026, 11, 13), "zelle payment to denisse", 11.28),
+    # $25 to Kathy toward a group retirement gift for Jenny (Nov 29, his heads-up). Not
+    # posted yet, so it is listed for each day it might post on, by Zelle or Venmo.
+    *((date(2026, 11, d) if d <= 30 else date(2026, 12, d - 30), m, 25.00)
+      for d in (29, 30, 31, 32, 33) for m in ("kath", "venmo")),
 ]
 
 # Already paid for out of money he had set aside, so it must not count twice.
