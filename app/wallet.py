@@ -109,8 +109,9 @@ FUND_SPENT = [
     # Nov 29, feetures.com through the Shop app, Sapphire: $56.52 + $5.14 tax - $15 Shop welcome promo.
     ("Feetures crew socks, 4 pairs, feetures.com", 46.66),
     # Nov 30, order 114-6345976-5971402, $60.78 for two items; tax split by price ($38.22 and $17.49).
-    # Only the throw is the fund's. The moisturizer is spending money (see COUNTED).
+    # Both are the fund's: face products bought in the Black Friday window go here, like the trimmer (Dec 1).
     ("Dracula throw (white elephant gift), Amazon", 41.70),
+    ("La Roche-Posay moisturizer, Amazon", 19.08),
     # Nov 30, order 114-3989009-6832242: the same quarter-zip for $17.48 + tax. The first one
     # ($29.55) goes back, so the fund saves $8.89 once that refund lands.
     ("UA Velocity, replacement, Amazon", 20.66),
@@ -154,6 +155,7 @@ FUND_INFO = [
     ("velocity, replacement", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "status": "Ordered Nov 30"}),
     ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Going back, $29.55 refund coming"}),
     ("dracula", {"status": "Ordered Nov 30"}),
+    ("la roche-posay", {"status": "Ordered Nov 30"}),
     ("tech 2.0", {"img": "https://m.media-amazon.com/images/I/81dcY+R-l2L._SS160_.jpg", "status": "Shipped, UPS, arriving Tue Dec 1"}),
     ("mx master", {"img": "https://resource.logitech.com/content/dam/logitech/en/products/refurbished/mx-master-4-refurbished/graphite/mx-master-4-refurb-graphite-top-angle-gallery-1.png", "status": "Shipped Nov 27, FedEx, on the way"}),
     ("microperfumes", {"img": "https://cdn.shopify.com/s/files/1/0755/3607/2955/files/mp-4532-1000px-005_compact_cropped.jpg?v=1771543702", "delivered": True, "status": "Delivered Nov 27"}),
@@ -204,12 +206,8 @@ HOLDS = [("watermill", 3.00, 1.75), ("nayax", 3.00, 1.75)]
 
 # One charge that pays for things from different places (his idea, Dec 1). Only `spending` of it
 # is spending money; the rest is already on the fund's list. (merchant, charge, spending part, first day, last day)
-SPLITS = [
-    # Order 114-6345976-5971402: the Dracula throw ($41.70, fund) and the La Roche-Posay moisturizer
-    # ($19.08, spending money), if Amazon charges them together. Apart, the rules in COUNTED and COVERED do it.
-    ("amazon", 60.78, 19.08, date(2026, 11, 30), date(2026, 12, 20)),
-    ("amzn", 60.78, 19.08, date(2026, 11, 30), date(2026, 12, 20)),
-]
+# (Dec 1: the moisturizer moved to the fund, so the Nov 30 Amazon order no longer needs one.)
+SPLITS = []
 
 
 def _real_amount(row: dict) -> dict:
@@ -598,9 +596,6 @@ COUNTED = [
     # posted yet, so it is listed for each day it might post on, by Zelle or Venmo.
     *((date(2026, 11, d) if d <= 30 else date(2026, 12, d - 30), m, 25.00)
       for d in (29, 30, 31, 32, 33) for m in ("kath", "venmo")),
-    # The La Roche-Posay moisturizer from the Nov 30 Amazon order: $17.49 + tax (~$19.08) is his own,
-    # spending money, not the fund. Listed for each day it might ship and charge, a cent either way.
-    *((date(2026, 12, d), m, x) for d in range(1, 11) for m in ("amazon", "amzn") for x in (19.07, 19.08, 19.09)),
 ]
 
 # Already paid for out of money he had set aside, so it must not count twice.
@@ -632,6 +627,10 @@ COVERED = [
     # The shaver, charged when it ships.
     {"merchant": "amazon", "low": 200.00, "high": 240.00, "after": date(2026, 12, 20), "before": date(2027, 1, 25)},
     {"merchant": "amzn", "low": 200.00, "high": 240.00, "after": date(2026, 12, 20), "before": date(2027, 1, 25)},
+    # The Nov 30 order (throw + moisturizer, 114-6345976-5971402) and the replacement Velocity, if they
+    # charge after Dec 8: together ($60.78), apart ($41.70 / $19.08), or the Velocity ($20.66).
+    *({"merchant": m, "low": x - 0.01, "high": x + 0.01, "after": date(2026, 11, 30), "before": date(2026, 12, 31)}
+      for m in ("amazon", "amzn") for x in (60.78, 41.70, 19.08, 20.66)),
     # Refunds for fund items go back to the fund, not to spending money. The first UA Velocity
     # ($29.55), returned after the cheaper replacement (Nov 30).
     *({"merchant": m, "low": 29.54, "high": 29.56, "after": date(2026, 11, 30), "before": date(2027, 1, 31), "refund": True}
