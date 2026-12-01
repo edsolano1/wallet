@@ -202,6 +202,16 @@ GROCERY_LIKE = ("beyond plant", "beyond meat", "beyondmeat", "watermill", "nayax
 HOLDS = [("watermill", 3.00, 1.75), ("nayax", 3.00, 1.75)]
 
 
+# One charge that pays for things from different places (his idea, Dec 1). Only `spending` of it
+# is spending money; the rest is already on the fund's list. (merchant, charge, spending part, first day, last day)
+SPLITS = [
+    # Order 114-6345976-5971402: the Dracula throw ($41.70, fund) and the La Roche-Posay moisturizer
+    # ($19.08, spending money), if Amazon charges them together. Apart, the rules in COUNTED and COVERED do it.
+    ("amazon", 60.78, 19.08, date(2026, 11, 30), date(2026, 12, 20)),
+    ("amzn", 60.78, 19.08, date(2026, 11, 30), date(2026, 12, 20)),
+]
+
+
 def _real_amount(row: dict) -> dict:
     """Swap a known pending hold for what the charge will actually settle at."""
     if row.get("pending"):
@@ -209,6 +219,21 @@ def _real_amount(row: dict) -> dict:
         for frag, hold, real in HOLDS:
             if frag in name and abs(-float(row["amount"]) - hold) < 0.01:
                 row["amount"] = -real
+    return row
+
+
+def _split(row: dict) -> dict:
+    """For spending money only: keep just his part of a split charge. Card balances still
+    owe the whole charge, so this is never used for them."""
+    name = ((row.get("what") or "") + " " + (row.get("raw_name") or "")).lower()
+    for frag, whole, part, first, last in SPLITS:
+        if (frag in name and abs(-float(row["amount"]) - whole) < 0.01
+                and first.isoformat() <= row["date"] <= last.isoformat()):
+            row["amount"] = -part
+            row["split_of"] = whole
+            if not row.get("tag"):
+                row["tag"] = "spending"
+            break
     return row
 
 
@@ -893,7 +918,7 @@ def _expected(conn, start: date, end: date) -> list[dict]:
 
 def _rows(conn, start: date, end: date) -> list[dict]:
     return _expected(conn, start, end) + [
-        _real_amount(dict(r))
+        _split(_real_amount(dict(r)))
         for r in conn.execute(
             "SELECT t.amount, COALESCE(t.authorized_date, t.date) AS date, t.date AS posted, t.pending, t.is_transfer, t.pfc_primary,"
             " t.pfc_detailed, t.transfer_kind, COALESCE(t.merchant_name, t.name) AS what, t.name AS raw_name, COALESCE(t.authorized_at, t.created_at) AS seen,"
