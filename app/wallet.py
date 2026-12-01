@@ -108,6 +108,12 @@ FUND_SPENT = [
     ("Logitech MX Master 4 mouse (business expense), Logitech", 78.54),
     # Nov 29, feetures.com through the Shop app, Sapphire: $56.52 + $5.14 tax - $15 Shop welcome promo.
     ("Feetures crew socks, 4 pairs, feetures.com", 46.66),
+    # Nov 30, order 114-6345976-5971402, $60.78 for two items; tax split by price ($38.22 and $17.49).
+    # Only the throw is the fund's. The moisturizer is spending money (see COUNTED).
+    ("Dracula throw (white elephant gift), Amazon", 41.70),
+    # Nov 30, order 114-3989009-6832242: the same quarter-zip for $17.48 + tax. The first one
+    # ($29.55) goes back, so the fund saves $8.89 once that refund lands.
+    ("UA Velocity, replacement, Amazon", 20.66),
 ]
 # Ordered but charged only when it ships: kept out of what's left so the fund doesn't look bigger.
 FUND_HELD = [("Philips i9000 shaver", 218.18)]
@@ -115,7 +121,7 @@ FUND_HELD = [("Philips i9000 shaver", 218.18)]
 # was used against the $143.30 Amazon order (confirmed Nov 20).
 FUND_CREDITS = [("Amazon card credit, used on the order", 16.00)]
 # Money he expects back into the fund but hasn't seen land.
-FUND_CREDIT_TO_CONFIRM = []
+FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55)]  # order 114-9989667-9882661
 # Bought with the first $450 (closed), shown for the record only; not in the $525.
 # Receipt Nov 8: $709.14 = $409.14 on the Samsung card + $300 cash from the Costco returns.
 FUND_EARLIER = [("Acer X32 X monitor, Micro Center", 709.14, "$409.14 on the Samsung card + $300 cash")]
@@ -145,7 +151,9 @@ FUND_INFO = [
     ("rainhol", {"img": "https://m.media-amazon.com/images/I/61SFj1A7vLL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 27"}),
     ("under-bed bins", {"img": "https://m.media-amazon.com/images/I/71MiJvCkMOL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("storm liner", {"img": "https://m.media-amazon.com/images/I/41aDehYgDzL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
-    ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
+    ("velocity, replacement", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "status": "Ordered Nov 30"}),
+    ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Going back, $29.55 refund coming"}),
+    ("dracula", {"status": "Ordered Nov 30"}),
     ("tech 2.0", {"img": "https://m.media-amazon.com/images/I/81dcY+R-l2L._SS160_.jpg", "status": "Shipped, UPS, arriving Tue Dec 1"}),
     ("mx master", {"img": "https://resource.logitech.com/content/dam/logitech/en/products/refurbished/mx-master-4-refurbished/graphite/mx-master-4-refurb-graphite-top-angle-gallery-1.png", "status": "Shipped Nov 27, FedEx, on the way"}),
     ("microperfumes", {"img": "https://cdn.shopify.com/s/files/1/0755/3607/2955/files/mp-4532-1000px-005_compact_cropped.jpg?v=1771543702", "delivered": True, "status": "Delivered Nov 27"}),
@@ -565,6 +573,9 @@ COUNTED = [
     # posted yet, so it is listed for each day it might post on, by Zelle or Venmo.
     *((date(2026, 11, d) if d <= 30 else date(2026, 12, d - 30), m, 25.00)
       for d in (29, 30, 31, 32, 33) for m in ("kath", "venmo")),
+    # The La Roche-Posay moisturizer from the Nov 30 Amazon order: $17.49 + tax (~$19.08) is his own,
+    # spending money, not the fund. Listed for each day it might ship and charge, a cent either way.
+    *((date(2026, 12, d), m, x) for d in range(1, 11) for m in ("amazon", "amzn") for x in (19.07, 19.08, 19.09)),
 ]
 
 # Already paid for out of money he had set aside, so it must not count twice.
@@ -596,6 +607,10 @@ COVERED = [
     # The shaver, charged when it ships.
     {"merchant": "amazon", "low": 200.00, "high": 240.00, "after": date(2026, 12, 20), "before": date(2027, 1, 25)},
     {"merchant": "amzn", "low": 200.00, "high": 240.00, "after": date(2026, 12, 20), "before": date(2027, 1, 25)},
+    # Refunds for fund items go back to the fund, not to spending money. The first UA Velocity
+    # ($29.55), returned after the cheaper replacement (Nov 30).
+    *({"merchant": m, "low": 29.54, "high": 29.56, "after": date(2026, 11, 30), "before": date(2027, 1, 31), "refund": True}
+      for m in ("amazon", "amzn")),
 ]
 
 # Bills and money movement. None of this is spending money; it is handled before
@@ -763,8 +778,9 @@ def _is_covered(row) -> bool:
     name = (row["what"] or "").lower()
     amount = -float(row["amount"])
     for c in COVERED:
+        # A "refund" entry matches money coming back; every other entry matches a charge.
         if (c["merchant"] in name
-                and c["low"] <= amount <= c["high"]
+                and c["low"] <= (-amount if c.get("refund") else amount) <= c["high"]
                 and c["after"].isoformat() <= row["date"] <= c["before"].isoformat()):
             return True
     return False
