@@ -297,8 +297,10 @@ BILLS = [
     # From Ally Spending after Nov 28 (paid with the $350 a paycheck sent to Ally), so checking only owes this one.
     # Nov 28 at the $327.26 minimum (his call, Nov 25: get his bearings this month, ramp up after).
     {"what": "Student loan autopay", "amount": 327.26, "day": 28, "start": date(2026, 11, 28), "end": date(2026, 11, 30), "match": r"aidvantage|dept ?of ?ed|nelnet|mohela", "lo": 300, "hi": 760},
-    # Last payment Dec 6: GEICO starts Dec 26, paid from Ally Savings and paid back monthly.
-    {"what": "State Farm", "amount": 253.80, "day": 6, "match": r"state farm", "lo": 200, "hi": 270, "end": date(2026, 12, 31)},
+    # Switched to GEICO Dec 3 (State Farm canceled, no Dec 6 payment). GEICO bills the Sapphire monthly:
+    # $226.58 down on Dec 2, then $226.18 on the 3rd, Jan 3 to May 3 (GEICO email, Dec 4).
+    {"what": "State Farm", "amount": 253.80, "day": 6, "match": r"state farm", "lo": 200, "hi": 270, "end": date(2026, 11, 30)},
+    {"what": "GEICO", "amount": 226.18, "day": 3, "start": date(2027, 1, 3), "end": date(2027, 5, 31), "match": r"geico", "lo": 200, "hi": 240, "card": True},
     {"what": "Parking", "amount": 30.00, "day": 9, "match": r"cash app\*gee", "lo": 25, "hi": 35},
     {"what": "Car wash", "amount": 21.00, "every": 28, "anchor": date(2026, 11, 13), "match": r"cobblestone", "lo": 15, "hi": 30, "card": True},
 ]
@@ -1078,11 +1080,9 @@ BUDGET = [
     # until he sets the ramp-up amount.
     {"what": "Student loan", "group": "Loans", "amount": 327.26, "from": "2026-11", "until": "2026-11", "match": r"aidvantage|dept ?of ?ed", "lo": 300, "hi": 760},
     {"what": "Student loan", "group": "Loans", "amount": 699.33, "from": "2026-12", "match": r"aidvantage|dept ?of ?ed", "lo": 650, "hi": 760},
-    {"what": "Car insurance (State Farm)", "group": "Car", "amount": 253.80, "until": "2026-12", "match": r"state farm", "lo": 200, "hi": 270},
-    # GEICO's $1,257.50 (Dec 26) goes on a card that savings pays off, so it never hits a month;
-    # the budget pays savings back instead (Eddie, Nov 21).
-    {"what": "Car insurance (pay savings back for GEICO)", "group": "Car", "amount": round(1257.50 / 6, 2), "from": "2027-01",
-     "note": "savings paid the 6-month policy; this pays it back"},
+    {"what": "Car insurance (State Farm)", "group": "Car", "amount": 253.80, "until": "2026-11", "match": r"state farm", "lo": 200, "hi": 270},
+    # GEICO from Dec 3, paid monthly on the Sapphire (Dec 2 down payment was $226.58).
+    {"what": "Car insurance (GEICO)", "group": "Car", "amount": 226.18, "from": "2026-12", "match": r"geico", "lo": 200, "hi": 240},
     {"what": "Car maintenance", "group": "Car", "amount": 100.00, "note": "set aside for repairs"},
     {"what": "Parking", "group": "Car", "amount": 30.00, "match": r"cash app\*gee", "lo": 1, "hi": 35},
     # Kitty is monthly: his half of the monthly Solensia shot ($133 from Nov 22, was $124.50) plus litter (~$23). Checkups are
@@ -1275,7 +1275,8 @@ FROM_ALLY = [
 ]
 FROM_ALLY_SINCE = date(2026, 11, 22)
 # Big ones on a card the app can't see yet (the new card isn't linked): date, what, amount.
-FROM_ALLY_KNOWN = [(date(2026, 12, 26), "GEICO, 6 months, on the new card", 1257.50, r"geico")]
+# (GEICO was going to be $1,257.50 up front from savings; it ended up monthly, so nothing here now.)
+FROM_ALLY_KNOWN = []
 
 
 def _tx(conn, mask: str, a: date, b: date):
