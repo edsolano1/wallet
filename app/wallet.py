@@ -115,6 +115,9 @@ FUND_SPENT = [
     # Nov 30, order 114-3989009-6832242: the same quarter-zip for $17.48 + tax. The first one
     # ($29.55) goes back, so the fund saves $8.89 once that refund lands.
     ("UA Velocity, replacement, Amazon", 20.66),
+    # Dec 3, Samsung order US261125-56152307 on the Samsung card (..1271): $354.92 edu price - $100 Classic 6
+    # trade-in + $29.82 tax - $10.07 points. For testing the app. If the Classic 6 isn't mailed back, Samsung charges $100.
+    ("Galaxy Watch Ultra2 (business expense), Samsung", 384.74),
 ]
 # Ordered but charged only when it ships: kept out of what's left so the fund doesn't look bigger.
 FUND_HELD = [("Philips i9000 shaver", 218.18)]
@@ -155,6 +158,7 @@ FUND_INFO = [
     ("velocity, replacement", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "status": "Ordered Nov 30"}),
     ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Going back, $29.55 refund coming"}),
     ("dracula", {"status": "Ordered Nov 30"}),
+    ("galaxy watch", {"status": "Ordered Dec 3. Mail the Classic 6 back or Samsung charges $100"}),
     ("la roche-posay", {"status": "Ordered Nov 30"}),
     ("tech 2.0", {"img": "https://m.media-amazon.com/images/I/81dcY+R-l2L._SS160_.jpg", "status": "Shipped, UPS, arriving Tue Dec 1"}),
     ("mx master", {"img": "https://resource.logitech.com/content/dam/logitech/en/products/refurbished/mx-master-4-refurbished/graphite/mx-master-4-refurb-graphite-top-angle-gallery-1.png", "status": "Shipped Nov 27, FedEx, on the way"}),
@@ -186,7 +190,7 @@ def fund_left(today: date) -> float:
 GAS_MIN_FILLUP = 20.00
 # Gas stations the bank labels as something else. Morongo's travel center on I-10 in
 # Cabazon has slot machines, so its pumps come through as "casinos and gambling".
-GAS_STATIONS_LIKE = ("morongo band of missio",)
+GAS_STATIONS_LIKE = ("morongo band of missio", "costco gas")
 
 
 def is_gas_station(row) -> bool:
@@ -637,6 +641,13 @@ COVERED = [
     # ($29.55), returned after the cheaper replacement (Nov 30).
     *({"merchant": m, "low": 29.54, "high": 29.56, "after": date(2026, 11, 30), "before": date(2027, 1, 31), "refund": True}
       for m in ("amazon", "amzn")),
+    # Dec 3: the Acer monitor returned (205-RE-369002) and bought again (205-PO-368999) at Micro Center
+    # for the warranty, $709.14 each way, so the fund doesn't change. Charges and refunds both stay out of
+    # spending money (seen so far: $409.14 on the Samsung card, $684.14 on the Sapphire, pending).
+    {"merchant": "micro center", "low": 300.00, "high": 720.00, "after": date(2026, 12, 2), "before": date(2027, 1, 15)},
+    {"merchant": "micro center", "low": 300.00, "high": 720.00, "after": date(2026, 12, 2), "before": date(2027, 1, 15), "refund": True},
+    # The Galaxy Watch Ultra2 (Dec 3, $384.74), from the fund; a business expense.
+    {"merchant": "samsung", "low": 384.73, "high": 384.75, "after": date(2026, 12, 2), "before": date(2026, 12, 31)},
 ]
 
 # Bills and money movement. None of this is spending money; it is handled before
