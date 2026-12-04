@@ -125,7 +125,9 @@ FUND_HELD = [("Philips i9000 shaver", 218.18)]
 # was used against the $143.30 Amazon order (confirmed Nov 20).
 FUND_CREDITS = [("Amazon card credit, used on the order", 16.00)]
 # Money he expects back into the fund but hasn't seen land.
-FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55)]  # order 114-9989667-9882661
+FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55),  # order 114-9989667-9882661
+                          # Dec 3 monitor return: the $300 cash part came back in cash. Goes to the fund once deposited (his call, Dec 4).
+                          ("Monitor return, cash part (to deposit)", 300.00)]
 # Bought with the first $450 (closed), shown for the record only; not in the $525.
 # Receipt Nov 8: $709.14 = $409.14 on the Samsung card + $300 cash from the Costco returns.
 FUND_EARLIER = [("Acer X32 X monitor, Micro Center", 709.14, "$409.14 on the Samsung card + $300 cash")]
