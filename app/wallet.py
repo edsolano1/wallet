@@ -645,7 +645,7 @@ COVERED = [
       for m in ("amazon", "amzn")),
     # Dec 3: the Acer monitor returned (205-RE-369002) and bought again (205-PO-368999) at Micro Center
     # for the warranty, $709.14 each way, so the fund doesn't change. Charges and refunds both stay out of
-    # spending money (seen so far: $409.14 on the Samsung card, $684.14 on the Sapphire, pending).
+    # spending money. Re-buy: $684.14 on the Sapphire + a $25 gift card. Return: $409.14 back to the Samsung card + $300 cash.
     {"merchant": "micro center", "low": 300.00, "high": 720.00, "after": date(2026, 12, 2), "before": date(2027, 1, 15)},
     {"merchant": "micro center", "low": 300.00, "high": 720.00, "after": date(2026, 12, 2), "before": date(2027, 1, 15), "refund": True},
     # The Galaxy Watch Ultra2 (Dec 3, $384.74), from the fund; a business expense.
