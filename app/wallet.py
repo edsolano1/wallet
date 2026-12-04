@@ -88,6 +88,10 @@ def ended_open(conn) -> list[dict]:
 # SET_ASIDE above is only what came off his spending money; this is what the fund holds.
 # Plus $75 he added on Nov 22 from unassigned checking (to Chase Savings) for two more items.
 FUND_SAVED = 525.00
+# Dec 4 (his call): the loan drops to the minimum, so $185 a paycheck ($350 - $165) stops going to Ally.
+# It goes to the fund to cover the watch until the fund is back to $0, then stops. It doesn't come
+# out of spending money. Cash from selling stuff goes in FUND_CREDITS when it comes in.
+FUND_FROM_LOAN = [(date(2026, 12, 11), 185.00), (date(2026, 12, 25), 41.37)]
 FUND_SPENT = [
     # Two Amazon orders on Nov 20 (order emails): 114-5226929-2324258 and 114-8570827-7062625.
     ("Trimmer, Amazon", 104.73),
@@ -182,7 +186,8 @@ def fund_info(what: str) -> dict:
 
 def fund_left(today: date) -> float:
     """What the fund has left: saved plus refills so far, less spent and held, plus money back."""
-    saved = FUND_SAVED + sum(x for d, x in FUND_REFILLS if d <= today)
+    saved = (FUND_SAVED + sum(x for d, x in FUND_REFILLS if d <= today)
+             + sum(x for d, x in FUND_FROM_LOAN if d <= today))
     return (saved - sum(a for _, a in FUND_SPENT) - sum(a for _, a in FUND_HELD)
             + sum(a for _, a in FUND_CREDITS))
 
