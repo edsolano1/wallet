@@ -123,7 +123,9 @@ FUND_SPENT = [
 FUND_HELD = [("Philips i9000 shaver", 218.18)]
 # Money back into the fund that he has confirmed. The ~$16 Amazon card overpayment credit
 # was used against the $143.30 Amazon order (confirmed Nov 20).
-FUND_CREDITS = [("Amazon card credit, used on the order", 16.00)]
+FUND_CREDITS = [("Amazon card credit, used on the order", 16.00),
+                # Dec 3 monitor re-buy: $25 of it went on a gift card, so $25 of the $300 cash back is the fund's (Dec 4).
+                ("Monitor re-buy, gift card part (cash)", 25.00)]
 # Money he expects back into the fund but hasn't seen land.
 FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55)]  # order 114-9989667-9882661
 # The Dec 3 monitor return gave back $300 in cash; the re-buy put that $300 on the cards instead,
@@ -1091,8 +1093,8 @@ BUDGET = [
     {"what": "Phone (Verizon)", "group": "Home", "amount": 101.90, "match": r"verizon", "lo": 80, "hi": 140},
     # November at the $327.26 minimum (Aidvantage autopay confirmed Nov 26); back to $699.33 from December
     # until he sets the ramp-up amount.
-    {"what": "Student loan", "group": "Loans", "amount": 327.26, "from": "2026-11", "until": "2026-11", "match": r"aidvantage|dept ?of ?ed", "lo": 300, "hi": 760},
-    {"what": "Student loan", "group": "Loans", "amount": 699.33, "from": "2026-12", "match": r"aidvantage|dept ?of ?ed", "lo": 650, "hi": 760},
+    # Stays at the minimum until he has a new job (his call, Dec 4).
+    {"what": "Student loan", "group": "Loans", "amount": 327.26, "from": "2026-11", "match": r"aidvantage|dept ?of ?ed", "lo": 300, "hi": 760},
     {"what": "Car insurance (State Farm)", "group": "Car", "amount": 253.80, "until": "2026-11", "match": r"state farm", "lo": 200, "hi": 270},
     # GEICO from Dec 3, paid monthly on the Sapphire (Dec 2 down payment was $226.58).
     {"what": "Car insurance (GEICO)", "group": "Car", "amount": 226.18, "from": "2026-12", "match": r"geico", "lo": 200, "hi": 240},
@@ -1197,9 +1199,11 @@ ALLY_PARTS = [("Car insurance", 104.79), ("Car repairs", 50.00), ("Subscription"
               ("Small yearly stuff", 17.15), ("Checkups (not Solensia)", 5.21)]
 ALLY_PARTS.append(("Rounded up", round(TO_ALLY - sum(x for _, x in ALLY_PARTS), 2)))
 # The student loan moves to Ally (his plan, Nov 24): $350 a paycheck rides along to Ally Savings,
-# a recurring Ally transfer moves $699.33 to Ally Spending before the 28th, and Aidvantage
+# a recurring Ally transfer moves the payment to Ally Spending before the 28th, and Aidvantage
 # autopays from Ally Spending. The Nov 28 payment still comes out of Chase checking.
-LOAN_TO_ALLY = 350.00
+# Dec 4: the loan stays at the $327.26 minimum until a new job, so $165 a paycheck covers it.
+LOAN_PAYMENT = 327.26
+LOAN_TO_ALLY = 165.00
 LOAN_ALLY_FROM = date(2026, 12, 11)  # first paycheck that sends the loan money to Ally
 
 
@@ -1568,7 +1572,7 @@ def money_calendar(conn, today: date, ahead: int = 90) -> list[dict]:
     while date(y, m, 1) < b:
         loan = date(y, m, 28)
         if loan > date(2026, 11, 30) and a <= loan < b:  # from Ally Spending after Nov
-            out.append({"date": loan.isoformat(), "what": "Student loan", "amount": 699.33, "kind": "bill",
+            out.append({"date": loan.isoformat(), "what": "Student loan", "amount": LOAN_PAYMENT, "kind": "bill",
                         "note": "autopay from Ally Spending", "done": loan < today})
         mid = date(y, m, 20)
         if a <= mid < b:
