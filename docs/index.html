@@ -770,6 +770,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     if(w.paid_back)parts.push(`${money(w.paid_back)} paid back to you added in.`);
     if(w.extra_in)parts.push(`${money(w.extra_in)} of this paycheck's extra savings added in.`);
     if(w.fund_back)parts.push(w.fund_back>0?`${money(w.fund_back)} left in the Black Friday Fund added back in.`:`${money(-w.fund_back)} the Black Friday Fund went over taken out.`);
+    if(w.fund_over)parts.push(`${money(w.fund_over)} the Black Friday Fund is over (more than the loan money covers) taken out.`);
 
     $("setaside").hidden=!parts.length;$("setaside").textContent=parts.join(" ");
     $("setaside").onclick=w.overspend&&w.rolled_over<0?e=>{e.stopPropagation();overspendPop(w,true)}:null;$("setaside").style.cursor=w.overspend&&w.rolled_over<0?"pointer":"";
