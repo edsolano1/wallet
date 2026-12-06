@@ -217,7 +217,6 @@ BUSINESS_EXPENSES = [
 ]
 # Business costs not on the list yet. None = amount not known.
 BUSINESS_TO_ADD = [
-    ("VIVO livestream shelf mount + under-desk PC mount, Feb 9", 87.26, "Order 111-9893618-3453007, with tax. Business?"),
     ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
     ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
     ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
