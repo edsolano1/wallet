@@ -190,7 +190,7 @@ BUSINESS_EXPENSES = [
     ("Equipment", "2026-12-03", "Acer Predator monitor", "Micro Center", 709.14,
      "Re-bought Dec 3 ($684.14 Sapphire + $25 gift card) after returning the Nov 8 one"),
     ("Equipment", "2026-02-05", "Logitech MX Brio + Litra Beam LX", "Logitech", 204.54,
-     "Refurbished webcam $89.99 + light $97.49 + $17.06 tax, order US02943490. For the video setup"),
+     "Refurbished webcam $89.99 + light $97.49 + $17.06 tax, order US02943490. Paid through PayPal (Global-e): $140.76 on the MGM card + $63.78 PayPal balance. For the video setup"),
     ("Equipment", "2026-02-24", "VIVO standing desk", None, 364.57, None),
     ("Equipment", "2026-05-02", "MOJAY chair", None, 152.72, None),
     ("Equipment", "2026-03-04", "VIVO pneumatic monitor pole arm", "Amazon", 34.3, "Order 111-3331235-3672230: $50.05 paid for 3 items after points, split by price ($49.99 list)"),
