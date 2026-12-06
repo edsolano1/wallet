@@ -219,9 +219,9 @@ BUSINESS_EXPENSES = [
 BUSINESS_TO_ADD = [
     ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
     ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
-    ("Home internet", None, "Company and amount not known yet"),
-    ("Claude, December", None, None),
-    ("Verizon phone, December", None, "50%"),
+    ("Home internet", None, "No internet bill in your accounts since Aug; who pays it?"),
+    ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
+    ("Verizon phone, December", None, "About $51 (50% of ~$102), charged around Dec 19"),
 ]
 
 
