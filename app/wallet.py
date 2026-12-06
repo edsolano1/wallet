@@ -1625,8 +1625,9 @@ def money_calendar(conn, today: date, ahead: int = 90) -> list[dict]:
 #  - Each actual card ends with a check against the bank: checking less cards, plus what the
 #    envelopes still owe checking, should equal the wallet.
 WALLET_FROM = date(2026, 10, 30)  # October's bonus paycheck; the chain starts that morning
-FUND_MERCHANTS = ("amazon", "micro center", "microperfume", "logitech", "feetures")
-FUND_TOPUPS = [(date(2026, 11, 22), 75.00), *FUND_REFILLS]  # decided in chat; counts until the transfer shows up
+# Samsung: the Galaxy Watch (Dec 3) is the fund's, not a wallet charge; only covered charges count.
+FUND_MERCHANTS = ("amazon", "micro center", "microperfume", "logitech", "feetures", "samsung")
+FUND_TOPUPS = [(date(2026, 11, 22), 75.00), *FUND_REFILLS, *FUND_FROM_LOAN]  # decided in chat; counts until the transfer shows up
 # Fund buys paid partly in cash, which no bank sees. The Micro Center receipt (Nov 8) totals $709.14:
 # $409.14 on the Samsung card and $300 in cash from the Costco returns. Shown only; no bank effect.
 FUND_CASH = [(date(2026, 11, 8), "Micro Center, cash part", 300.00)]
@@ -1669,6 +1670,11 @@ def _is_fund_buy(r) -> bool:
     return float(r["amount"]) < 0 and _is_covered(r) and any(m in name for m in FUND_MERCHANTS)
 
 
+def _is_fund_refund(r) -> bool:
+    name = (r["what"] or "").lower() + " | " + (r["raw_name"] or "").lower()
+    return float(r["amount"]) > 0 and _is_covered(r) and any(m in name for m in FUND_MERCHANTS)
+
+
 def _envelope_owed(conn, upto: date) -> float:
     """What envelopes owe checking on the morning of `upto`: Black Friday buys on the cards and rent
     paid from checking once it's saved in Chase Savings, less what Chase Savings has sent back."""
@@ -1677,6 +1683,8 @@ def _envelope_owed(conn, upto: date) -> float:
     mine = {r[0] for r in conn.execute("SELECT plaid_transaction_id FROM transactions WHERE account_id = ?", (acct["id"],))}
     rent = next(b for b in BILLS if b["what"] == "Rent")
     owed = sum(-float(r["amount"]) for r in rows if _is_fund_buy(r))
+    # A covered fund buy that came back (the Micro Center return, Dec 3) owes nothing for that part.
+    owed -= sum(float(r["amount"]) for r in rows if _is_fund_refund(r))
     for r in rows:
         if r["pid"] not in mine:
             continue
