@@ -91,7 +91,9 @@ FUND_SAVED = 525.00
 # Dec 4 (his call): the loan drops to the minimum, so $185 a paycheck ($350 - $165) stops going to Ally.
 # It goes to the fund to cover the watch until the fund is back to $0, then stops. It doesn't come
 # out of spending money. Cash from selling stuff goes in FUND_CREDITS when it comes in.
-FUND_FROM_LOAN = [(date(2026, 12, 11), 185.00), (date(2026, 12, 25), 41.37)]
+# Dec 5: Dec 25 grows to $91.37 for the Secret Santa gift. When the Velocity and Manscaped refunds
+# ($134.28) land, trim these by that much; the rest stays in the wallet.
+FUND_FROM_LOAN = [(date(2026, 12, 11), 185.00), (date(2026, 12, 25), 91.37)]
 FUND_SPENT = [
     # Two Amazon orders on Nov 20 (order emails): 114-5226929-2324258 and 114-8570827-7062625.
     ("Trimmer, Amazon", 104.73),
@@ -124,7 +126,8 @@ FUND_SPENT = [
     ("Galaxy Watch Ultra2 (business expense), Samsung", 384.74),
 ]
 # Ordered but charged only when it ships: kept out of what's left so the fund doesn't look bigger.
-FUND_HELD = [("Philips i9000 shaver", 218.18)]
+# Dec 5 (his words): the fund is over; nothing more gets bought from it except a Secret Santa gift, ~$50.
+FUND_HELD = [("Philips i9000 shaver", 218.18), ("Secret Santa gift", 50.00)]
 # Money back into the fund that he has confirmed. The ~$16 Amazon card overpayment credit
 # was used against the $143.30 Amazon order (confirmed Nov 20).
 FUND_CREDITS = [("Amazon card credit, used on the order", 16.00),
