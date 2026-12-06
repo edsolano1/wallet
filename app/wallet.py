@@ -193,13 +193,13 @@ BUSINESS_EXPENSES = [
      "Refurbished webcam $89.99 + light $97.49 + $17.06 tax, order US02943490. For the video setup"),
     ("Equipment", "2026-02-24", "VIVO standing desk", None, 364.57, None),
     ("Equipment", "2026-05-02", "MOJAY chair", None, 152.72, None),
-    ("Equipment", "2026-03-04", "VIVO monitor arm", None, 49.99, None),
-    ("Equipment", "2026-02-11", "ErgoFocus camera mount", None, 22.99, None),
-    ("Equipment", "2026-02-09", "Armrest pads", None, 18.99, None),
-    ("Equipment", "2026-04-18", "Univivi cable tray", None, 52.24, None),
-    ("Equipment", "2026-04-18", "UGREEN Cat 8 cable", None, 9.99, None),
+    ("Equipment", "2026-03-04", "VIVO pneumatic monitor pole arm", "Amazon", 34.3, "Order 111-3331235-3672230: $50.05 paid for 3 items after points, split by price ($49.99 list)"),
+    ("Equipment", "2026-02-11", "ErgoFocus monitor-top camera mount", "Amazon", 25.08, "Order 111-8995442-3528252, with tax"),
+    ("Equipment", "2026-02-09", "Aloudy chair armrest pads", "Amazon", 11.68, "Order 111-4265770-7907452: $14.72 paid with dish pods after points, split by price ($18.99 list)"),
+    ("Equipment", "2026-04-18", "Univivi under-desk cable tray", "Amazon", 55.95, "Order 114-4773240-4122630, its share of the $170.97 total with tax"),
+    ("Equipment", "2026-04-18", "UGREEN Cat 8 ethernet cable", "Amazon", 10.7, "Same order as the cable tray, with tax"),
     ("Equipment", "2026-06-26", "HDMI cables, 2-pack", None, 8.09, None),
-    ("Equipment", "2026-07-02", "UGREEN dock", None, 28.99, None),
+    ("Equipment", "2026-07-02", "UGREEN 7-in-1 docking station", "Amazon", 31.63, "Order 114-0127254-0304218, with tax"),
     ("Equipment", "2026-09-11", "KDD vertical laptop stand (with drawer)", "Amazon", 16.30, "Order 114-2579055-0784229: $26.75 paid for both after discounts and tax, split by price ($24.95 list)"),
     ("Equipment", "2026-09-11", "Logitech G440 mouse pad", "Amazon", 10.45, "Same order as the stand ($15.99 list)"),
     ("Equipment", "2026-11-24", "SoliSnug desk heater", "Amazon", 68.72, None),
@@ -217,6 +217,7 @@ BUSINESS_EXPENSES = [
 ]
 # Business costs not on the list yet. None = amount not known.
 BUSINESS_TO_ADD = [
+    ("VIVO livestream shelf mount + under-desk PC mount, Feb 9", 87.26, "Order 111-9893618-3453007, with tax. Business?"),
     ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
     ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
     ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
