@@ -131,7 +131,8 @@ FUND_CREDITS = [("Amazon card credit, used on the order", 16.00),
                 # Dec 3 monitor re-buy: $25 of it went on a gift card, so $25 of the $300 cash back is the fund's (Dec 4).
                 ("Monitor re-buy, gift card part (cash)", 25.00)]
 # Money he expects back into the fund but hasn't seen land.
-FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55)]  # order 114-9989667-9882661
+FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55),  # order 114-9989667-9882661
+                          ("Manscaped trimmer return, Amazon", 104.73)]  # order 114-5226929-2324258, defective
 # The Dec 3 monitor return gave back $300 in cash; the re-buy put that $300 on the cards instead,
 # so depositing it just covers those cards. Not a fund credit (Dec 4).
 # Bought with the first $450 (closed), shown for the record only; not in the $525.
@@ -155,7 +156,7 @@ FUND_CLOSE = date(2027, 2, 5)
 FUND_INFO = [
     # Pictures from his Amazon order history and the Logitech, MicroPerfumes and Micro Center emails;
     # delivery from the Delivered emails and the Shopping chat's check of the order pages, as of Nov 29.
-    ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 21"}),
+    ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Going back (defective), $104.73 refund coming. Drop off at UPS by Feb 1"}),
     ("feetures quarter", {"img": "https://m.media-amazon.com/images/I/71spzRQA4DL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 23"}),
     ("feetures.com", {"status": "Ordered Nov 29, not shipped yet, due about Dec 8"}),
     ("feetures crew", {"img": "https://m.media-amazon.com/images/I/71LtJFLcFDL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
@@ -657,6 +658,10 @@ COVERED = [
     # Refunds for fund items go back to the fund, not to spending money. The first UA Velocity
     # ($29.55), returned after the cheaper replacement (Nov 30).
     *({"merchant": m, "low": 29.54, "high": 29.56, "after": date(2026, 11, 30), "before": date(2027, 1, 31), "refund": True}
+      for m in ("amazon", "amzn")),
+    # The Manscaped Lawn Mower trimmer (order 114-5226929-2324258), returned as defective (Dec 2):
+    # $104.73 back to the 4713 Visa within about a week of UPS drop-off (drop off by Feb 1).
+    *({"merchant": m, "low": 104.72, "high": 104.74, "after": date(2026, 12, 2), "before": date(2027, 2, 28), "refund": True}
       for m in ("amazon", "amzn")),
     # Dec 3: the Acer monitor returned (205-RE-369002) and bought again (205-PO-368999) at Micro Center
     # for the warranty, $709.14 each way, so the fund doesn't change. Charges and refunds both stay out of
