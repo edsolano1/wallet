@@ -182,6 +182,60 @@ FUND_INFO = [
 ]
 
 
+# Business write-offs for the year (Dec 6, his ask: a section in the app, so he doesn't keep them in a chat).
+# Amounts are what he writes off: the business share, not the full price. From his Duet list, Dec 6.
+# (group, date or None, what, where, write-off, note)
+BUSINESS_YEAR = 2026
+BUSINESS_EXPENSES = [
+    ("Equipment", "2026-12-03", "Acer Predator monitor", "Micro Center", 709.14,
+     "Re-bought Dec 3 ($684.14 Sapphire + $25 gift card) after returning the Nov 8 one"),
+    ("Equipment", "2026-02-05", "Logitech MX Brio + Litra Beam LX", "Logitech", 204.54,
+     "Refurbished webcam $89.99 + light $97.49 + $17.06 tax, order US02943490. For the video setup"),
+    ("Equipment", "2026-02-24", "VIVO standing desk", None, 364.57, None),
+    ("Equipment", "2026-05-02", "MOJAY chair", None, 152.72, None),
+    ("Equipment", "2026-03-04", "VIVO monitor arm", None, 49.99, None),
+    ("Equipment", "2026-02-11", "ErgoFocus camera mount", None, 22.99, None),
+    ("Equipment", "2026-02-09", "Armrest pads", None, 18.99, None),
+    ("Equipment", "2026-04-18", "Univivi cable tray", None, 52.24, None),
+    ("Equipment", "2026-04-18", "UGREEN Cat 8 cable", None, 9.99, None),
+    ("Equipment", "2026-06-26", "HDMI cables, 2-pack", None, 8.09, None),
+    ("Equipment", "2026-07-02", "UGREEN dock", None, 28.99, None),
+    ("Equipment", "2026-09-11", "KDD laptop stand", None, 24.95, None),
+    ("Equipment", "2026-09-11", "Logitech G440 mouse pad", None, 15.99, None),
+    ("Equipment", "2026-11-24", "SoliSnug desk heater", "Amazon", 68.72, None),
+    ("Partial use", "2026-07-28", "Galaxy Fold8 Ultra + stand", None, 546.14, "50% of $1,092.27"),
+    ("Partial use", None, "Fold screen protector", None, 9.54, "50%"),
+    ("Partial use", None, "Fold case", None, 16.36, "50%"),
+    ("Partial use", None, "Anker charging station", None, 32.72, "50%"),
+    ("Partial use", "2026-10-07", "SHOKZ OpenDots 2", None, 69.80, "40%"),
+    ("Partial use", "2026-05-14", "Jefit", None, 17.50, "50%"),
+    ("Partial use", None, "ChatGPT Plus", None, 43.64, "Jan 29 and Mar 28"),
+    ("Partial use", None, "Claude", None, 375.30, "40% May to Jul, 80% Aug to Nov"),
+    ("Partial use", None, "Verizon phone", None, 550.43, "50%, Jan to Nov"),
+    ("Other", "2026-05-04", "Office supplies", None, 24.36, None),
+    ("Other", None, "Canva Pro (2025)", None, 30.00, "Startup cost; may drop if the business start stays Jan 2026"),
+]
+# Business costs not on the list yet. None = amount not known.
+BUSINESS_TO_ADD = [
+    ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
+    ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
+    ("Home internet", None, "Company and amount not known yet"),
+    ("Claude, December", None, None),
+    ("Verizon phone, December", None, "50%"),
+]
+
+
+def business() -> dict:
+    groups = []
+    for g in dict.fromkeys(x[0] for x in BUSINESS_EXPENSES):
+        items = [{"date": d, "what": w, "where": wh, "amount": a, "note": n}
+                 for gg, d, w, wh, a, n in BUSINESS_EXPENSES if gg == g]
+        items.sort(key=lambda i: i["date"] or "9999")
+        groups.append({"name": g, "total": round(sum(i["amount"] for i in items), 2), "items": items})
+    return {"year": BUSINESS_YEAR, "total": round(sum(x[4] for x in BUSINESS_EXPENSES), 2), "groups": groups,
+            "to_add": [{"what": w, "amount": a, "note": n} for w, a, n in BUSINESS_TO_ADD]}
+
+
 def fund_info(what: str) -> dict:
     low = what.lower()
     for key, info in FUND_INFO:

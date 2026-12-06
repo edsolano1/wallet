@@ -508,6 +508,7 @@ def snapshot(conn, today: date) -> dict:
                       " ORDER BY t.date DESC LIMIT 8", ((today - timedelta(days=21)).isoformat(),))],
         "free": round(s["left"] - still_needed, 2),
         "fund": fund,
+        "business": wallet.business(),
         "needs_leftover": wallet.needs_leftover(conn, today),
         "ended": wallet.ended_open(conn),
         "calendar": wallet.money_calendar(conn, today),

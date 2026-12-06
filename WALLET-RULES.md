@@ -35,6 +35,11 @@ changes, change it here too.
   so the main screen never shows money he doesn't have (Dec 4).
 - Whatever is left when the fund closes (Feb 5) goes back into spending money.
 
+### Business expenses
+- The app keeps the year's business write-offs (Business expenses screen). Amounts are the business share
+  (for example 50% of the phone). He tells the wallet chat and it gets added; he doesn't log them anywhere else (Dec 6).
+- Bank data comes from Plaid only. Monarch is canceled (Dec 6).
+
 ## Backlog
 
 - [ ] **Move part of the leftover wallet money to savings (talk it through first).** When a paycheck ends with
@@ -45,4 +50,6 @@ changes, change it here too.
 - [x] Velocity ($29.55) and Manscaped ($104.73) returns dropped off (Dec 5): counted as fund credits, loan-money
   refills cut to $142.09 on Dec 11 only. Check the refunds post on the 4713 Visa by about Dec 13.
 - [ ] When the Micro Center $409.14 refund posts on the Samsung card, check that it matches.
+- [ ] Business expenses: get the home internet company and amount; add December Claude and Verizon; decide on the
+  MX Master 4 mouse and the Galaxy Watch (business per the fund, not on the Duet list).
 - [ ] Decide whether the old $104.79 "Car insurance" part of the Ally money is still needed now that GEICO bills monthly.
