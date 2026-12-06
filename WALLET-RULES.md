@@ -1,0 +1,48 @@
+# Wallet rules and backlog
+
+The rules Eddie has set for the wallet, in plain words. The code lives in `app/wallet.py`; when a rule
+changes, change it here too.
+
+## Rules
+
+### Paychecks and the wallet
+- Payday is every other Friday (Nov 27, Dec 11, Dec 25, ...). A "paycheck" runs from payday to the
+  day before the next payday, so the Dec 11 paycheck covers Dec 11 to Dec 24.
+- Spending money is $1,700 a month, $784.62 a paycheck. It doesn't change when bills or budget lines change.
+- **Leftovers roll over.** Whatever is left in the wallet at the end of a paycheck carries into the next one
+  in full, and an overspend comes out of the next one in full. Nothing drops off (Nov 24).
+- Money people pay back to him goes back into spending money.
+- The wallet counts card balances, so the cards get paid out of it. Nothing is "free" because it's on a card.
+- Cash isn't counted until it's deposited.
+
+### Envelopes inside spending money
+- Groceries and gas get $300 a paycheck, set aside off the top. Only going over that touches the wallet.
+
+### Bills
+- From the Dec 11 paycheck on, every paycheck carries half of each monthly bill, so no paycheck is heavier
+  than another. Rent's half ($275) goes to Chase Savings; the other halves stay in checking as bills money.
+- $250 a paycheck goes to Ally for the quarterly and yearly bills.
+- Student loan: the $327.26 minimum until he has a new job, so $165 a paycheck goes to Ally for it (Dec 4).
+- Car insurance: GEICO, $226.18 a month on the Sapphire from Jan 3 (switched from State Farm Dec 3).
+
+### Black Friday Fund
+- It's fun money, kept in Chase Savings. Closed to new purchases (Dec 5), except the Philips shaver
+  (already ordered, $218.18) and a Secret Santa gift (about $50).
+- Refunds for fund items go back to the fund, not to spending money.
+- If the fund goes over, the money freed from the student loan ($185 a paycheck) refills it until it's back
+  to $0, then stops. None of his paycheck goes in.
+- If it goes over by more than that loan money covers, the rest comes out of spending money right away,
+  so the main screen never shows money he doesn't have (Dec 4).
+- Whatever is left when the fund closes (Feb 5) goes back into spending money.
+
+## Backlog
+
+- [ ] **Move part of the leftover wallet money to savings (talk it through first).** When a paycheck ends with
+  money left in the wallet above a threshold, the app adds a transfer task (like the existing transfer
+  tasks) that moves part of it to savings or an emergency fund, so the leftover doesn't all get spent.
+  He keeps part of it as a reward for not overspending. To decide: the threshold, what share gets moved
+  vs. kept, and which account it goes to.
+- [ ] When the Velocity ($29.55) and Manscaped ($104.73) refunds land: move them to the fund's confirmed
+  credits and lower the loan-money refills by the same amount.
+- [ ] When the Micro Center $409.14 refund posts on the Samsung card, check that it matches.
+- [ ] Decide whether the old $104.79 "Car insurance" part of the Ally money is still needed now that GEICO bills monthly.
