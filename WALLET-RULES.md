@@ -51,6 +51,6 @@ changes, change it here too.
 - [x] Velocity ($29.55) and Manscaped ($104.73) returns dropped off (Dec 5): counted as fund credits, loan-money
   refills cut to $142.09 on Dec 11 only. Check the refunds post on the 4713 Visa by about Dec 13.
 - [ ] When the Micro Center $409.14 refund posts on the Samsung card, check that it matches.
-- [ ] Business expenses: get the home internet company and amount; add December Claude and Verizon; decide on the
+- [ ] Business expenses: add December Claude and Verizon (home internet is on the Verizon bill); decide on the
   MX Master 4 mouse and the Galaxy Watch (business per the fund, not on the Duet list).
 - [ ] Decide whether the old $104.79 "Car insurance" part of the Ally money is still needed now that GEICO bills monthly.

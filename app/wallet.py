@@ -200,18 +200,18 @@ BUSINESS_EXPENSES = [
     ("Equipment", "2026-04-18", "UGREEN Cat 8 cable", None, 9.99, None),
     ("Equipment", "2026-06-26", "HDMI cables, 2-pack", None, 8.09, None),
     ("Equipment", "2026-07-02", "UGREEN dock", None, 28.99, None),
-    ("Equipment", "2026-09-11", "KDD laptop stand", None, 24.95, None),
-    ("Equipment", "2026-09-11", "Logitech G440 mouse pad", None, 15.99, None),
+    ("Equipment", "2026-09-11", "KDD vertical laptop stand (with drawer)", "Amazon", 24.95, "Order 114-2579055-0784229, before tax"),
+    ("Equipment", "2026-09-11", "Logitech G440 mouse pad", "Amazon", 15.99, "Same order as the stand, before tax"),
     ("Equipment", "2026-11-24", "SoliSnug desk heater", "Amazon", 68.72, None),
-    ("Partial use", "2026-07-28", "Galaxy Fold8 Ultra + stand", None, 546.14, "50% of $1,092.27"),
+    ("Partial use", "2026-07-28", "Galaxy Z Fold8 Ultra + 360 stand", "Samsung", 546.14, "50% of $1,092.27 (after the S25 Ultra trade-in), order US260707-57118369"),
     ("Partial use", None, "Fold screen protector", None, 9.54, "50%"),
     ("Partial use", None, "Fold case", None, 16.36, "50%"),
     ("Partial use", None, "Anker charging station", None, 32.72, "50%"),
-    ("Partial use", "2026-10-07", "SHOKZ OpenDots 2", None, 69.80, "40%"),
+    ("Partial use", "2026-10-07", "SHOKZ OpenDots 2 headphones", "Amazon", 69.80, "40%"),
     ("Partial use", "2026-05-14", "Jefit", None, 17.50, "50%"),
     ("Partial use", None, "ChatGPT Plus", None, 43.64, "Jan 29 and Mar 28"),
     ("Partial use", None, "Claude", None, 375.30, "40% May to Jul, 80% Aug to Nov"),
-    ("Partial use", None, "Verizon phone", None, 550.43, "50%, Jan to Nov"),
+    ("Partial use", None, "Verizon (phone + home internet)", None, 550.43, "50%, Jan to Nov. One account for both"),
     ("Other", "2026-05-04", "Office supplies", None, 24.36, None),
     ("Other", None, "Canva Pro (2025)", None, 30.00, "Startup cost: paid before the Jan 1, 2026 start, so it counts in 2026"),
 ]
@@ -219,9 +219,8 @@ BUSINESS_EXPENSES = [
 BUSINESS_TO_ADD = [
     ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
     ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
-    ("Home internet", None, "No internet bill in your accounts since Aug; who pays it?"),
     ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
-    ("Verizon phone, December", None, "About $51 (50% of ~$102), charged around Dec 19"),
+    ("Verizon (phone + home internet), December", None, "About $51 (50% of ~$102), charged around Dec 19"),
 ]
 
 
