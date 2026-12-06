@@ -182,7 +182,7 @@ FUND_INFO = [
 ]
 
 
-# Business write-offs for the year (Dec 6, his ask: a section in the app, so he doesn't keep them in a chat).
+# The business started Jan 1, 2026 (his decision). Business write-offs for the year (Dec 6, his ask: a section in the app, so he doesn't keep them in a chat).
 # Amounts are what he writes off: the business share, not the full price. From his Duet list, Dec 6.
 # (group, date or None, what, where, write-off, note)
 BUSINESS_YEAR = 2026
@@ -213,7 +213,7 @@ BUSINESS_EXPENSES = [
     ("Partial use", None, "Claude", None, 375.30, "40% May to Jul, 80% Aug to Nov"),
     ("Partial use", None, "Verizon phone", None, 550.43, "50%, Jan to Nov"),
     ("Other", "2026-05-04", "Office supplies", None, 24.36, None),
-    ("Other", None, "Canva Pro (2025)", None, 30.00, "Startup cost; may drop if the business start stays Jan 2026"),
+    ("Other", None, "Canva Pro (2025)", None, 30.00, "Startup cost: paid before the Jan 1, 2026 start, so it counts in 2026"),
 ]
 # Business costs not on the list yet. None = amount not known.
 BUSINESS_TO_ADD = [

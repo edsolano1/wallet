@@ -36,6 +36,7 @@ changes, change it here too.
 - Whatever is left when the fund closes (Feb 5) goes back into spending money.
 
 ### Business expenses
+- The business start date is Jan 1, 2026. Costs paid before then (Canva Pro 2025) are startup costs and count in 2026.
 - The app keeps the year's business write-offs (Business expenses screen). Amounts are the business share
   (for example 50% of the phone). He tells the wallet chat and it gets added; he doesn't log them anywhere else (Dec 6).
 - Bank data comes from Plaid only. Monarch is canceled (Dec 6).
