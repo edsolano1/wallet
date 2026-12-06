@@ -91,9 +91,9 @@ FUND_SAVED = 525.00
 # Dec 4 (his call): the loan drops to the minimum, so $185 a paycheck ($350 - $165) stops going to Ally.
 # It goes to the fund to cover the watch until the fund is back to $0, then stops. It doesn't come
 # out of spending money. Cash from selling stuff goes in FUND_CREDITS when it comes in.
-# Dec 5: Dec 25 grows to $91.37 for the Secret Santa gift. When the Velocity and Manscaped refunds
-# ($134.28) land, trim these by that much; the rest stays in the wallet.
-FUND_FROM_LOAN = [(date(2026, 12, 11), 185.00), (date(2026, 12, 25), 91.37)]
+# Dec 5: Dec 25 grew to $91.37 for the Secret Santa gift. Dec 5: both returns dropped off (Amazon emails),
+# so the $134.28 in refunds covers that much and the loan money needed drops by the same; the rest stays in the wallet.
+FUND_FROM_LOAN = [(date(2026, 12, 11), 142.09)]
 FUND_SPENT = [
     # Two Amazon orders on Nov 20 (order emails): 114-5226929-2324258 and 114-8570827-7062625.
     ("Trimmer, Amazon", 104.73),
@@ -132,10 +132,12 @@ FUND_HELD = [("Philips i9000 shaver", 218.18), ("Secret Santa gift", 50.00)]
 # was used against the $143.30 Amazon order (confirmed Nov 20).
 FUND_CREDITS = [("Amazon card credit, used on the order", 16.00),
                 # Dec 3 monitor re-buy: $25 of it went on a gift card, so $25 of the $300 cash back is the fund's (Dec 4).
-                ("Monitor re-buy, gift card part (cash)", 25.00)]
+                ("Monitor re-buy, gift card part (cash)", 25.00),
+                # Dec 5: both dropped off; Amazon refunds them to the 4713 Visa by Dec 6 (drop-off emails).
+                ("UA Velocity return, Amazon", 29.55),  # order 114-9989667-9882661
+                ("Manscaped trimmer return, Amazon", 104.73)]  # order 114-5226929-2324258, defective
 # Money he expects back into the fund but hasn't seen land.
-FUND_CREDIT_TO_CONFIRM = [("UA Velocity return, Amazon", 29.55),  # order 114-9989667-9882661
-                          ("Manscaped trimmer return, Amazon", 104.73)]  # order 114-5226929-2324258, defective
+FUND_CREDIT_TO_CONFIRM = []
 # The Dec 3 monitor return gave back $300 in cash; the re-buy put that $300 on the cards instead,
 # so depositing it just covers those cards. Not a fund credit (Dec 4).
 # Bought with the first $450 (closed), shown for the record only; not in the $525.
@@ -159,7 +161,7 @@ FUND_CLOSE = date(2027, 2, 5)
 FUND_INFO = [
     # Pictures from his Amazon order history and the Logitech, MicroPerfumes and Micro Center emails;
     # delivery from the Delivered emails and the Shopping chat's check of the order pages, as of Nov 29.
-    ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Going back (defective), $104.73 refund coming. Drop off at UPS by Feb 1"}),
+    ("trimmer", {"img": "https://m.media-amazon.com/images/I/71yC0jXOtZL._SS160_.jpg", "delivered": True, "status": "Returned (defective), $104.73 refund to the 4713 Visa"}),
     ("feetures quarter", {"img": "https://m.media-amazon.com/images/I/71spzRQA4DL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 23"}),
     ("feetures.com", {"status": "Ordered Nov 29, not shipped yet, due about Dec 8"}),
     ("feetures crew", {"img": "https://m.media-amazon.com/images/I/71LtJFLcFDL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
@@ -168,7 +170,7 @@ FUND_INFO = [
     ("under-bed bins", {"img": "https://m.media-amazon.com/images/I/71MiJvCkMOL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("storm liner", {"img": "https://m.media-amazon.com/images/I/41aDehYgDzL._SS160_.jpg", "delivered": True, "status": "Delivered Nov 25"}),
     ("velocity, replacement", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "status": "Ordered Nov 30"}),
-    ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Going back, $29.55 refund coming"}),
+    ("velocity", {"img": "https://m.media-amazon.com/images/I/41woFzWfA8L._SS160_.jpg", "delivered": True, "status": "Returned, $29.55 refund to the 4713 Visa"}),
     ("dracula", {"status": "Ordered Nov 30"}),
     ("galaxy watch", {"status": "Ordered Dec 3. Mail the Classic 6 back or Samsung charges $100"}),
     ("la roche-posay", {"status": "Ordered Nov 30"}),

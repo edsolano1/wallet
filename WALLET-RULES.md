@@ -42,7 +42,7 @@ changes, change it here too.
   tasks) that moves part of it to savings or an emergency fund, so the leftover doesn't all get spent.
   He keeps part of it as a reward for not overspending. To decide: the threshold, what share gets moved
   vs. kept, and which account it goes to.
-- [ ] When the Velocity ($29.55) and Manscaped ($104.73) refunds land: move them to the fund's confirmed
-  credits and lower the loan-money refills by the same amount.
+- [x] Velocity ($29.55) and Manscaped ($104.73) returns dropped off (Dec 5): counted as fund credits, loan-money
+  refills cut to $142.09 on Dec 11 only. Check the refunds post on the 4713 Visa by about Dec 13.
 - [ ] When the Micro Center $409.14 refund posts on the Samsung card, check that it matches.
 - [ ] Decide whether the old $104.79 "Car insurance" part of the Ally money is still needed now that GEICO bills monthly.
