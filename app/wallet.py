@@ -203,6 +203,8 @@ BUSINESS_EXPENSES = [
     ("Equipment", "2026-09-11", "KDD vertical laptop stand (with drawer)", "Amazon", 16.30, "Order 114-2579055-0784229: $26.75 paid for both after discounts and tax, split by price ($24.95 list)"),
     ("Equipment", "2026-09-11", "Logitech G440 mouse pad", "Amazon", 10.45, "Same order as the stand ($15.99 list)"),
     ("Equipment", "2026-11-24", "SoliSnug desk heater", "Amazon", 68.72, None),
+    ("Equipment", "2026-11-26", "Logitech MX Master 4 mouse (refurbished)", "Logitech", 78.54, "Black Friday Fund"),
+    ("Equipment", "2026-12-03", "Galaxy Watch Ultra2", "Samsung", 384.74, "For testing"),
     ("Partial use", "2026-07-28", "Galaxy Z Fold8 Ultra + 360 stand", "Samsung", 546.14, "50% of $1,092.27 (after the S25 Ultra trade-in), order US260707-57118369"),
     ("Partial use", None, "Fold screen protector", None, 9.54, "50%"),
     ("Partial use", None, "Fold case", None, 16.36, "50%"),
@@ -217,8 +219,6 @@ BUSINESS_EXPENSES = [
 ]
 # Business costs not on the list yet. None = amount not known.
 BUSINESS_TO_ADD = [
-    ("Logitech MX Master 4 mouse (refurbished), Nov 26", 78.54, "Bought from the Black Friday Fund"),
-    ("Galaxy Watch Ultra2, Dec 3", 384.74, "Called a business expense in the fund (for testing the app); not on the Duet list"),
     ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
     ("Verizon (phone + home internet), December", None, "About $51 (50% of ~$102), charged around Dec 19"),
 ]
