@@ -1706,13 +1706,20 @@ def _flow(conn, a: date, b: date, today: date, carried: float) -> dict:
             " AND COALESCE(authorized_date, date) < ?", (acct["id"], a.isoformat(), b.isoformat()))} if acct else set()
         chk = [r for r in rows if r["pid"] in mine]
         pay = sum(float(r["amount"]) for r in chk if r["pfc_detailed"] == "INCOME_SALARY")
+        # Payroll is often authorized the day before payday, so a paycheck can land in the paycheck
+        # before. If this payday's paycheck already posted (counted there), don't estimate it again
+        # here: that doubled Nov 27's (Dec 5).
+        early = conn.execute(
+            "SELECT COUNT(*) FROM transactions WHERE account_id = ? AND pfc_detailed = 'INCOME_SALARY'"
+            " AND date >= ? AND date < ?", (acct["id"], a.isoformat(), b.isoformat())).fetchone()[0] if acct else 0
         back = sum(float(r["amount"]) for r in chk if float(r["amount"]) > 0 and r["pfc_detailed"] != "INCOME_SALARY"
                    and r["transfer_kind"] not in ("self_transfer", "card_payment"))
         rewards = sum(float(r["amount"]) for r in rows if r["account_type"] == "credit" and float(r["amount"]) > 0
                       and _is_spending(r) and _counts_as_payback(r))
         from_ally = sum(float(r["amount"]) for r in chk if float(r["amount"]) > 0 and r["transfer_kind"] == "self_transfer"
                         and not re.search(FROM_CHASE_SAVINGS, (r["what"] or "").lower() + (r["raw_name"] or "").lower()))
-        lines_in.append(["Paycheck", round(pay or PAYCHECK, 2), not pay])
+        if pay or not early:
+            lines_in.append(["Paycheck", round(pay or PAYCHECK, 2), not pay])
         if back:
             lines_in.append(["Paid back to you", round(back, 2), False])
         if rewards:
