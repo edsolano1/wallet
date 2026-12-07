@@ -37,6 +37,7 @@ changes, change it here too.
 
 ### Business expenses
 - The business start date is Jan 1, 2026. Costs paid before then (Canva Pro 2025) are startup costs and count in 2026.
+- Itemize: one row per item or per monthly charge, never a lumped order or a "Jan to Nov" total. Split an order's tax, points and discounts across its items by price.
 - Shared ledger with the Shopping chat: side-session-notes/local_a945f32a-f7aa-4295-9a4e-61883bedcc45/shared-ledger.md (under AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc). Read it first; add a dated Log line for anything logged; keep its business table matching this list. Duet is only a cross-check.
 - The app keeps the year's business write-offs (Business expenses screen). Amounts are the business share
   (for example 50% of the phone). He tells the wallet chat and it gets added; he doesn't log them anywhere else (Dec 6).
