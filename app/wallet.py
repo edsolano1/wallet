@@ -243,8 +243,13 @@ BUSINESS_EXPENSES = [
 BUSINESS_TO_ADD = [
     ("Office supplies, the rest of Duet's $24.36", 5.68, "The May 4 order shows only the sticky notes and pens ($18.68). Was there another office item?"),
     ("Claude, December", None, "About $87.28 (80% of $109.10), charged around Dec 20"),
-    ("Verizon (phone + home internet), December", None, "About $51 (50% of ~$102), charged around Dec 19"),
+    ("Verizon (phone + home internet), December", None, "About $53.08 (50% of $106.16), charged around Dec 19"),
 ]
+
+
+def _bill_amt(bill, due):
+    """A bill's expected amount for the month it's due (`months` overrides the usual amount)."""
+    return bill.get("months", {}).get(due.strftime("%Y-%m"), bill["amount"])
 
 
 def business() -> dict:
@@ -391,7 +396,10 @@ BILLS = [
     {"what": "Rent", "amount": 542.00, "day": 20, "match": r"zelle payment to denisse", "lo": 541, "hi": 543},
     {"what": "Gas & electric (your half)", "amount": 110.00, "day": 16, "match": r"zelle payment to denisse", "lo": 30, "hi": 250,
      "sum": True, "each_hi": 200, "est": True},
-    {"what": "Verizon", "amount": 101.90, "day": 19, "match": r"verizon", "lo": 80, "hi": 140},
+    # Phone moved to Simplicity on Dec 10, 2026 (order 211968476): $81.98/mo ongoing. December
+    # still bills the old $106.16; `months` overrides the amount for a given due month.
+    {"what": "Verizon", "amount": 81.98, "months": {"2026-12": 106.16}, "day": 19, "match": r"verizon",
+     "lo": 60, "hi": 140},
     {"what": "Anthropic", "amount": 109.10, "day": 20, "match": r"anthropic", "lo": 15, "hi": 250, "card": True},
     {"what": "Spotify", "amount": 14.17, "day": 24, "match": r"spotify", "lo": 5, "hi": 30, "card": True},
     # Two Ring plans, $10.90 each, both his (not split). Paid once both have landed.
@@ -489,7 +497,7 @@ def upcoming_bills(conn, today: date, s: dict, owed_total: float) -> dict:
                          and not _moved(conn, BILLS_ACCOUNT, r"from sav|6725", SAVED_BILLS[bill["what"]] - 1,
                                         due - timedelta(days=10), today, 1))
                 items.append({"what": bill["what"], "due": due.isoformat(), "card": bool(bill.get("card")),
-                              "amount": round(hit["amt"] if hit else bill["amount"], 2), "paid": bool(hit),
+                              "amount": round(hit["amt"] if hit else _bill_amt(bill, due), 2), "paid": bool(hit),
                               "est": bool(bill.get("est")) and not hit, "saved": saved})
         # Each payday's two moves out of checking count like bills until they're made.
         for payday in (a + timedelta(days=14 * k) for k in range(3) if a + timedelta(days=14 * k) < b):  # a is a payday
@@ -1192,7 +1200,9 @@ PAYCHECK = 1986.71  # usual take-home deposit (some checks run up to $2,010.65)
 BUDGET = [
     {"what": "Rent", "group": "Home", "amount": 542.00, "match": r"zelle payment to denisse", "lo": 541, "hi": 543},
     {"what": "Gas & electric (your half)", "group": "Home", "amount": 110.00, "note": "varies, Denisse sends the request"},
-    {"what": "Phone (Verizon)", "group": "Home", "amount": 101.90, "match": r"verizon", "lo": 80, "hi": 140},
+    # Simplicity from Dec 10, 2026: December still bills $106.16, then $81.98/mo.
+    {"what": "Phone (Verizon)", "group": "Home", "amount": 106.16, "until": "2026-12", "match": r"verizon", "lo": 60, "hi": 140},
+    {"what": "Phone (Verizon)", "group": "Home", "amount": 81.98, "from": "2027-01", "match": r"verizon", "lo": 60, "hi": 140},
     # November at the $327.26 minimum (Aidvantage autopay confirmed Nov 26); back to $699.33 from December
     # until he sets the ramp-up amount.
     # Stays at the minimum until he has a new job (his call, Dec 4).
@@ -1667,7 +1677,7 @@ def money_calendar(conn, today: date, ahead: int = 90) -> list[dict]:
                 out.append({"date": (due - timedelta(days=3)).isoformat(), "what": f'Move: {bill["what"]} back to checking',
                             "amount": back, "kind": "move", "note": "Chase Savings ··6725 → Chase checking ··7372",
                             "done": due < today})
-            out.append({"date": due.isoformat(), "what": bill["what"].replace(" autopay", ""), "amount": bill["amount"],
+            out.append({"date": due.isoformat(), "what": bill["what"].replace(" autopay", ""), "amount": _bill_amt(bill, due),
                         "kind": "bill", "note": "on a card" if bill.get("card") else "",
                         "done": due <= today + timedelta(days=1) and _paid_near(conn, bill, due)})
     y, m = a.year, a.month
