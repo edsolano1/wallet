@@ -242,6 +242,8 @@ BUSINESS_EXPENSES = [
     ("Phone & internet", "2026-11-19", "Verizon (phone + home internet)", "Verizon", 50.95, "50% of $101.90 paid"),
     ("Office supplies", "2026-05-04", "Gueevin 4x6 sticky notes, 6-pack", "Amazon", 12.89, "$11.99 + its share of tax, order 114-6427779-4157068"),
     ("Office supplies", "2026-05-04", "GETHPEN fine-point gel pens, 3 colors", "Amazon", 5.79, "$5.38 + its share of tax, same order"),
+    ("Office supplies", "2026-12-11", "HP 48A toner", "Amazon", 17.34, "Order 114-0835950-3377805, with tax. 100% business"),
+    ("Office supplies", "2026-12-11", "Packing tape", "Amazon", 15.49, "Same order as the toner, with tax. 100% business"),
     ("Startup costs", None, "Canva Pro (2025)", "Canva", 30.00, "Paid before the Jan 1, 2026 start, so it counts in 2026"),
 ]
 # Business costs not on the list yet, or to check. None = amount not known.
