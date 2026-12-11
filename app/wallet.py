@@ -184,6 +184,8 @@ FUND_INFO = [
 
 # The business started Jan 1, 2026 (his decision). Business write-offs for the year (Dec 6, his ask: a section in the app, so he doesn't keep them in a chat).
 # Amounts are what he writes off: the business share, not the full price. From his Duet list, Dec 6.
+# Gift cards and card points count as paid (his rule, Dec 11: "that's my money that should go into the
+# expense report for the business"). Coupons, promo codes and trade-ins still come out.
 # (group, date or None, what, where, write-off, note)
 BUSINESS_YEAR = 2026
 BUSINESS_EXPENSES = [
@@ -191,10 +193,10 @@ BUSINESS_EXPENSES = [
     ("Office equipment", "2026-02-05", "Logitech MX Brio webcam (refurbished)", "Logitech", 98.18,
      "$89.99 + its share of the $17.06 tax, order US02943490. Order paid through PayPal (Global-e): $140.76 MGM card + $63.78 PayPal balance"),
     ("Office equipment", "2026-02-05", "Logitech Litra Beam LX light", "Logitech", 106.36, "$97.49 + its share of the tax, same order as the webcam"),
-    ("Office equipment", "2026-02-09", "Aloudy chair armrest pads", "Amazon", 11.68, "Order 111-4265770-7907452: $14.72 paid with dish pods after points, split by price ($18.99 list)"),
+    ("Office equipment", "2026-02-09", "Aloudy chair armrest pads", "Amazon", 20.72, "Order 111-4265770-7907452: $18.99 + 9.09% tax, points counted (the $14.72 card charge was after points, with dish pods)"),
     ("Office equipment", "2026-02-11", "ErgoFocus monitor-top camera mount", "Amazon", 25.08, "Order 111-8995442-3528252, with tax"),
     ("Office equipment", "2026-02-24", "VIVO standing desk", None, 364.57, None),
-    ("Office equipment", "2026-03-04", "VIVO pneumatic monitor pole arm", "Amazon", 34.3, "Order 111-3331235-3672230: $50.05 paid for 3 items after points, split by price ($49.99 list)"),
+    ("Office equipment", "2026-03-04", "VIVO pneumatic monitor pole arm", "Amazon", 54.53, "Order 111-3331235-3672230: $49.99 + 9.09% tax, points counted (the $50.05 card charge for 3 items was after points)"),
     ("Office equipment", "2026-04-18", "Univivi under-desk cable tray", "Amazon", 55.95, "Order 114-4773240-4122630, its share of the $170.97 total with tax"),
     ("Office equipment", "2026-04-18", "UGREEN Cat 8 ethernet cable", "Amazon", 10.7, "Same order as the cable tray, with tax"),
     ("Office equipment", "2026-05-02", "MOJAY chair", None, 152.72, None),
@@ -206,6 +208,9 @@ BUSINESS_EXPENSES = [
     ("Office equipment", "2026-11-26", "Logitech MX Master 4 mouse (refurbished)", "Logitech", 78.54, "Black Friday Fund"),
     ("Office equipment", "2026-12-03", "Acer Predator monitor", "Micro Center", 709.14,
      "Re-bought Dec 3 ($684.14 Sapphire + $25 gift card) after returning the Nov 8 one"),
+    ("Office equipment", "2026-12-11", "FIFINE BM66T mic arm", "Amazon", 63.81, "Order 114-0009070-2514648, with tax. Paid with gift card + Prime Visa points"),
+    ("Office equipment", "2026-12-11", "Amazon Basics 10 ft USB-C cable (mic)", "Amazon", 11.44, "Same order as the mic arm"),
+    ("Office equipment", "2026-12-11", "SUNGUY 2 ft USB-C cable (webcam)", "Amazon", 9.26, "Order 114-0835950-3377805, with tax. Gift card + 4713 Prime Visa"),
     ("Phones & devices", "2026-07-28", "Galaxy Z Fold8 Ultra", "Samsung", 536.25,
      "50% of $1,072.50, its share of the $1,092.27 order (after the S25 Ultra trade-in), order US260707-57118369"),
     ("Phones & devices", "2026-07-28", "360 Stand Magnet", "Samsung", 9.89, "50% of $19.77, same order as the Fold"),
@@ -213,7 +218,7 @@ BUSINESS_EXPENSES = [
     ("Phones & devices", None, "Fold case", None, 16.36, "50%"),
     ("Phones & devices", None, "Anker charging station", None, 32.72, "50%"),
     ("Phones & devices", "2026-10-07", "SHOKZ OpenDots 2 headphones", "Amazon", 69.80, "40%"),
-    ("Phones & devices", "2026-12-03", "Galaxy Watch Ultra2", "Samsung", 384.74, "For testing"),
+    ("Phones & devices", "2026-12-03", "Galaxy Watch Ultra2", "Samsung", 394.81, "For testing. $384.74 on the Samsung card + $10.07 in Samsung points"),
     ("Software & subscriptions", "2026-01-29", "ChatGPT Plus", "OpenAI", 21.82, None),
     ("Software & subscriptions", "2026-03-28", "ChatGPT Plus", "OpenAI", 21.82, None),
     ("Software & subscriptions", "2026-05-14", "Jefit", None, 17.50, "50%"),
