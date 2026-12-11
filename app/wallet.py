@@ -894,12 +894,12 @@ NOT_SPENDING = [
 ]
 
 
-# A subscription on Chase Sapphire (..9203), matched by card, amount and date so its name stays
-# out of this public code. A bill, never spending money. Upgraded Nov 24: $369.60 + tax on Nov 29,
+# Nutrafol on Chase Sapphire (..9203), matched by card, amount and date (named here since Dec 11,
+# his call: not a secret). A bill, never spending money. Upgraded Nov 24: $369.60 + tax on Nov 29,
 # then $422 + tax every 180 days (it was ~$244 every 90).
 PRIVATE_SUBS = [
-    {"what": "6-month subscription", "card": "9203", "due": date(2026, 11, 29), "amount": 403.00, "lo": 390, "hi": 415},
-    {"what": "6-month subscription", "card": "9203", "due": date(2027, 5, 28), "amount": 460.40, "lo": 440, "hi": 475},
+    {"what": "Nutrafol (6 months)", "card": "9203", "due": date(2026, 11, 29), "amount": 403.00, "lo": 390, "hi": 415},
+    {"what": "Nutrafol (6 months)", "card": "9203", "due": date(2027, 5, 28), "amount": 460.40, "lo": 440, "hi": 475},
 ]
 
 
@@ -1236,7 +1236,7 @@ BUDGET = [
     {"what": "Spotify", "group": "Subscriptions", "amount": 14.17, "match": r"spotify", "lo": 5, "hi": 30},
     {"what": "Ring", "group": "Subscriptions", "amount": 21.80, "match": r"^ring\b", "lo": 5, "hi": 25, "note": "two plans, both yours"},
     {"what": "Car wash", "group": "Subscriptions", "amount": round(21.00 * 13 / 12, 2), "match": r"cobblestone", "lo": 15, "hi": 30, "note": "every 4 weeks"},
-    {"what": "6-month subscription", "group": "Subscriptions", "amount": round(460.40 * 365 / 180 / 12, 2), "from": "2026-11",
+    {"what": "Nutrafol", "group": "Subscriptions", "amount": round(460.40 * 365 / 180 / 12, 2), "from": "2026-11",
      "note": "about $403 on Nov 29, then about $460 with tax every 180 days (next late May); on Chase Sapphire"},
     {"what": "Google One", "group": "Subscriptions", "amount": 19.99, "from": "2027-02", "match": r"google", "lo": 5, "hi": 30, "note": "$19.99 a month once the free trial ends Feb 13"},
 ]
@@ -1314,7 +1314,7 @@ TO_CHASE_SAVINGS = 550.00          # rent is $542; first paycheck of the month o
 TO_ALLY = 250.00                   # the quarterly and yearly bills are about $244 a paycheck, rounded up
 # What the $250 is made of, per paycheck (the plan of Nov 22: $486.88 a month, halved).
 # Shown line by line on the Set aside screen (his ask, Nov 28); the last line is the rounding.
-ALLY_PARTS = [("Car insurance", 104.79), ("Car repairs", 50.00), ("Subscription", 41.30), ("Therapy", 25.00),
+ALLY_PARTS = [("Car insurance", 104.79), ("Car repairs", 50.00), ("Nutrafol", 41.30), ("Therapy", 25.00),
               ("Small yearly stuff", 17.15), ("Checkups (not Solensia)", 5.21)]
 ALLY_PARTS.append(("Rounded up", round(TO_ALLY - sum(x for _, x in ALLY_PARTS), 2)))
 # The student loan moves to Ally (his plan, Nov 24): $350 a paycheck rides along to Ally Savings,
