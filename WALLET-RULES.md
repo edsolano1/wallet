@@ -21,7 +21,8 @@ changes, change it here too.
 ### Bills
 - From the Dec 11 paycheck on, every paycheck carries half of each monthly bill, so no paycheck is heavier
   than another. Rent's half ($275) goes to Chase Savings; the other halves stay in checking as bills money.
-- $250 a paycheck goes to Ally for the quarterly and yearly bills.
+- Ally is only for bills more than a month apart (Dec 12): $140 a paycheck for the quarterly and yearly bills (it was $250 with car insurance in it).
+- Bills due within about a month park in Chase Savings instead, an instant transfer back: half of rent ($275) and half of GEICO ($113.09) each paycheck.
 - Student loan: the $327.26 minimum until he has a new job, so $165 a paycheck goes to Ally for it (Dec 4).
 - Car insurance: GEICO, $226.18 a month on the Sapphire from Jan 3 (switched from State Farm Dec 3).
 
@@ -54,4 +55,4 @@ changes, change it here too.
   refills cut to $142.09 on Dec 11 only. Check the refunds post on the 4713 Visa by about Dec 13.
 - [ ] When the Micro Center $409.14 refund posts on the Samsung card, check that it matches.
 - [ ] Business expenses: add December Claude and Verizon (home internet is on the Verizon bill) once they charge.
-- [ ] Decide whether the old $104.79 "Car insurance" part of the Ally money is still needed now that GEICO bills monthly.
+- [x] Car insurance left the Ally money (Dec 12); GEICO's half goes to Chase Savings each paycheck.

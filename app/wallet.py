@@ -510,7 +510,7 @@ def upcoming_bills(conn, today: date, s: dict, owed_total: float) -> dict:
         for payday in (a + timedelta(days=14 * k) for k in range(3) if a + timedelta(days=14 * k) < b):  # a is a payday
             if payday >= MOVES_FROM and not _bonus_check(payday):
                 for m in [m for m in money_moves(conn, payday) if m["kind"] == "payday"]:
-                    items.append({"what": "To " + ("Chase Savings" if m["id"].endswith("chase") else "Ally"),
+                    items.append({"what": "To " + ("Chase Savings" if "Chase Savings" in m["to"] else "Ally"),
                                   "due": payday.isoformat(), "card": False, "amount": m["amount"],
                                   "paid": m["done"] and payday <= today, "est": False, "saved": False, "move": True})
         items.sort(key=lambda i: i["due"])
@@ -1311,10 +1311,13 @@ def monthly_budget(conn, today: date, months: int = 12) -> dict:
 # card he pulls that amount back. The app reminds him; it never moves money.
 MOVES_FROM = date(2026, 11, 27)   # first payday under this plan
 TO_CHASE_SAVINGS = 550.00          # rent is $542; first paycheck of the month only
-TO_ALLY = 250.00                   # the quarterly and yearly bills are about $244 a paycheck, rounded up
-# What the $250 is made of, per paycheck (the plan of Nov 22: $486.88 a month, halved).
+TO_ALLY = 140.00                   # the quarterly and yearly bills are about $139 a paycheck, rounded up
+TO_ALLY_BEFORE = (date(2026, 12, 11), 250.00)  # paychecks before this sent $250 (car insurance in it)
+# What the $140 is made of, per paycheck (the plan of Nov 22, less car insurance from Dec 12).
+# Only bills more than a month apart go to Ally (his rule, Dec 12). Car insurance left on Dec 12:
+# GEICO bills monthly, so its half goes to Chase Savings with rent's (see SAVED_BILLS).
 # Shown line by line on the Set aside screen (his ask, Nov 28); the last line is the rounding.
-ALLY_PARTS = [("Car insurance", 104.79), ("Car repairs", 50.00), ("Nutrafol", 41.30), ("Therapy", 25.00),
+ALLY_PARTS = [("Car repairs", 50.00), ("Nutrafol", 41.30), ("Therapy", 25.00),
               ("Small yearly stuff", 17.15), ("Checkups (not Solensia)", 5.21)]
 ALLY_PARTS.append(("Rounded up", round(TO_ALLY - sum(x for _, x in ALLY_PARTS), 2)))
 # The student loan moves to Ally (his plan, Nov 24): $350 a paycheck rides along to Ally Savings,
@@ -1327,7 +1330,8 @@ LOAN_ALLY_FROM = date(2026, 12, 11)  # first paycheck that sends the loan money 
 
 
 def to_ally(payday: date) -> float:
-    return TO_ALLY + (LOAN_TO_ALLY if payday >= LOAN_ALLY_FROM else 0.0)
+    base = TO_ALLY_BEFORE[1] if payday < TO_ALLY_BEFORE[0] else TO_ALLY
+    return base + (LOAN_TO_ALLY if payday >= LOAN_ALLY_FROM else 0.0)
 
 
 # Even bills (his rule, Nov 28): from the Dec 11 paycheck on, every paycheck carries half of each
@@ -1343,15 +1347,25 @@ EVEN_START_BILLS = 155.00
 
 
 def even_bills(payday: date) -> list[dict]:
-    """Half of each monthly bill paid from checking or a card (rent apart), for one paycheck."""
+    """Half of each monthly bill paid from checking or a card, for one paycheck. Bills saved in
+    Chase Savings (rent, GEICO) are apart: see savings_halves."""
     if payday < EVEN_FROM or _bonus_check(payday):
         return []
     out = []
     for b in BILLS:
-        if b["what"] == "Rent" or not _due_dates(b, payday, payday + timedelta(days=62)):
+        if b["what"] in SAVED_BILLS or not _due_dates(b, payday, payday + timedelta(days=62)):
             continue
         monthly = b["amount"] * 365 / b["every"] / 12 if "every" in b else b["amount"]
         out.append({"what": b["what"], "amount": round(monthly / 2, 2)})
+    return out
+
+
+def savings_halves(payday: date) -> list[tuple[str, float]]:
+    """What one paycheck puts in Chase Savings for bills: rent's half and each other saved bill's half."""
+    out = [("Rent", _rent_move(payday))] if _rent_move(payday) else []
+    if payday >= EVEN_FROM and not _bonus_check(payday):
+        out += [(b["what"], round(SAVED_BILLS[b["what"]] / 2, 2)) for b in BILLS
+                if b["what"] in SAVED_BILLS and b["what"] != "Rent" and _due_dates(b, payday, payday + timedelta(days=62))]
     return out
 
 
@@ -1386,7 +1400,7 @@ def bills_money(conn, upto: date) -> float:
         mine = _checking_pids(conn)
         for r in _rows(conn, EVEN_FROM, upto):
             bill = _bill_hit(r, mine)
-            if bill and bill["what"] != "Rent":
+            if bill and bill["what"] not in SAVED_BILLS:
                 held += float(r["amount"])
     return round(held, 2)
 
@@ -1396,12 +1410,15 @@ def _rent_move(payday: date) -> float:
         return RENT_HALF
     return TO_CHASE_SAVINGS if _first_check(payday) else 0.0
 CHASE_SAVINGS, ALLY_SPENDING, ALLY_SAVINGS = "6725", "2628", "2617"
-SAVED_BILLS = {"Rent": 542.00}  # bill -> amount to move back; the loan autopays from checking
+# Monthly bills whose halves sit in Chase Savings, an instant transfer back (his rule, Dec 12: bills
+# due within about a month go to Chase Savings, longer ones to Ally). bill -> amount to move back.
+SAVED_BILLS = {"Rent": 542.00, "GEICO": 226.18}
 SAVED_FROM = date(2026, 12, 1)     # bills due before this were paid from checking as before
 MOVE_BACK_DAYS = 6                 # start asking this many days before the bill is due
 # Quarterly and yearly bills that land on a card and come back out of Ally.
 FROM_ALLY = [
-    {"what": "Car insurance", "cats": {"GENERAL_SERVICES_INSURANCE"}},
+    # Only the GEICO down payment (Dec 2): the monthly charges come out of Chase Savings.
+    {"what": "Car insurance", "cats": {"GENERAL_SERVICES_INSURANCE"}, "until": date(2026, 12, 31)},
     {"what": "Therapy", "cats": {"MEDICAL_PRIMARY_CARE"}},
     # Not the monthly Solensia shot: that was $124.50 and is $133 from Nov 22 (D sent her $66.50 half
     # the same day). It's a monthly bill in the budget, so it never comes back from Ally.
@@ -1527,6 +1544,18 @@ def money_moves(conn, today: date) -> list[dict]:
                           "from": "Chase checking ··7372", "to": "Chase Savings ··6725",
                           "how": "Chase → Pay & transfer → Transfer between your accounts. It's instant.",
                           "done": sent or _flight_sent(conn, (CHASE_SAVINGS,), a, b, rent) > 0})
+        for what, half in savings_halves(start):
+            if what == "Rent":
+                continue
+            label = "Car insurance" if what == "GEICO" else what
+            sent = any(abs(-float(r["amount"]) - half) < 1 and re.search(r"to sav|6725", r["what"])
+                       for r in _tx(conn, BILLS_ACCOUNT, a, b))
+            moves.append({"id": f"pay-{start}-chase-{what.lower()}", "kind": "payday", "bank": "chase", "date": start.isoformat(),
+                          "what": f"{label}, half", "amount": half,
+                          "why": f"Half of the monthly {what} bill, parked until it's due (a month or less, so not Ally)",
+                          "from": "Chase checking ··7372", "to": "Chase Savings ··6725",
+                          "how": "Chase → Pay & transfer → Transfer between your accounts. It's instant.",
+                          "done": sent or _flight_sent(conn, (CHASE_SAVINGS,), a, b, half) > 0})
     for r in routed(conn, start):
         sent = any(abs(-float(t["amount"]) - r["amount"]) < 1 and re.search(r["pattern"], t["what"])
                    for t in _tx(conn, BILLS_ACCOUNT, start - timedelta(days=1), nxt))
@@ -1579,7 +1608,7 @@ def money_moves(conn, today: date) -> list[dict]:
             " ORDER BY day", (FROM_ALLY_SINCE.isoformat(),)):
         for f in FROM_ALLY:
             ok = (r["cat"] in f.get("cats", ())) or ("match" in f and re.search(f["match"], (r["what"] or "").lower()))
-            if ok and float(r["amt"]) >= f.get("lo", 0):
+            if ok and float(r["amt"]) >= f.get("lo", 0) and r["day"] <= f.get("until", date.max).isoformat():
                 hits.append((r["day"], f["what"], round(float(r["amt"]), 2)))
                 break
     for when, what, amt, pat in FROM_ALLY_KNOWN:
@@ -1613,11 +1642,11 @@ def money_moves(conn, today: date) -> list[dict]:
         owed.append((day_, what, f"{what}, {'charged' if d <= today else 'due'} {d:%b} {d.day}", round(amt - pulled, 2)))
         pulled = 0.0
     bills_lines = [{"t": t, "a": _usd(x)} for t, x in ALLY_PARTS] + (
-        [{"t": "Student loan", "a": _usd(LOAN_TO_ALLY)}] if cur_due > TO_ALLY else [])
+        [{"t": "Student loan", "a": _usd(LOAN_TO_ALLY)}] if payday_period and start >= LOAN_ALLY_FROM else [])
     # One line for the paycheck's bills; the page opens it to show each bill.
     bills_line = {"t": "Each paycheck", "a": _usd(cur_due), "parts": bills_lines}
     send = {"id": f"pay-{start}-ally", "kind": "payday", "bank": "ally", "date": start.isoformat(),
-            "what": "Quarterly and yearly bills" + (" + student loan" if cur_due > TO_ALLY else ""),
+            "what": "Quarterly and yearly bills" + (" + student loan" if payday_period and start >= LOAN_ALLY_FROM else ""),
             "why": [bills_line],
             "from": "Chase checking ··7372", "to": "Ally Savings ··2617",
             "how": "Ally → Transfers → from your Chase checking into Ally Savings. Takes 1–3 days."}
@@ -1742,7 +1771,8 @@ def _move_kind(amount: float) -> str:
     """What a transfer out of checking was for, by his amounts."""
     for target, kind in ((450, "fund"), (425, "fund"), (350, "Saved for the student loan"),
                          (TO_CHASE_SAVINGS, "To Chase Savings for rent"), (RENT_HALF, "To Chase Savings for rent"),
-                         (TO_ALLY, "To Ally Savings"),
+                         (SAVED_BILLS["GEICO"] / 2, "To Chase Savings for car insurance"),
+                         (TO_ALLY, "To Ally Savings"), (TO_ALLY_BEFORE[1], "To Ally Savings"),
                          (TO_ALLY + LOAN_TO_ALLY, "To Ally Savings (bills + loan)")):
         if abs(amount - target) < 1:
             return kind
@@ -1785,6 +1815,7 @@ def _envelope_owed(conn, upto: date) -> float:
     acct = conn.execute("SELECT id FROM accounts WHERE mask = ?", (BILLS_ACCOUNT,)).fetchone()
     mine = {r[0] for r in conn.execute("SELECT plaid_transaction_id FROM transactions WHERE account_id = ?", (acct["id"],))}
     rent = next(b for b in BILLS if b["what"] == "Rent")
+    saved_cards = [b for b in BILLS if b["what"] in SAVED_BILLS and b.get("card")]
     owed = sum(-float(r["amount"]) for r in rows if _is_fund_buy(r))
     # A covered fund buy that came back (the Micro Center return, Dec 3) owes nothing for that part.
     owed -= sum(float(r["amount"]) for r in rows if _is_fund_refund(r))
@@ -1796,6 +1827,12 @@ def _envelope_owed(conn, upto: date) -> float:
             owed += -amt
         if amt > 0 and r["transfer_kind"] == "self_transfer" and re.search(FROM_CHASE_SAVINGS, name):
             owed -= amt
+    for r in rows:  # GEICO lands on the Sapphire, paid off from checking, so it owes checking too
+        amt, name = float(r["amount"]), (r["what"] or "").lower() + " | " + (r["raw_name"] or "").lower()
+        for b in saved_cards:
+            if (amt < 0 and r["account_type"] == "credit" and b["lo"] <= -amt <= b["hi"] and re.search(b["match"], name)
+                    and r["date"] >= max(SAVED_FROM, b.get("start", SAVED_FROM)).isoformat()):
+                owed += -amt
     return round(owed, 2)
 
 
@@ -1872,8 +1909,8 @@ def _flow(conn, a: date, b: date, today: date, carried: float) -> dict:
             bill = _bill_hit(r, mine)
             if not bill:
                 other += amt
-            elif bill["what"] == "Rent" and r["date"] >= SAVED_FROM.isoformat():
-                env.append({"what": "Rent", "envelope": "Chase Savings", "date": r["date"], "amount": amt, "est": False})
+            elif bill["what"] in SAVED_BILLS and r["date"] >= max(SAVED_FROM, bill.get("start", SAVED_FROM)).isoformat():
+                env.append({"what": bill["what"], "envelope": "Chase Savings", "date": r["date"], "amount": amt, "est": False})
             elif even:
                 env.append({"what": bill["what"], "envelope": "Bills money", "date": r["date"], "amount": amt, "est": False})
                 hit[bill["what"]] = None
@@ -1908,7 +1945,10 @@ def _flow(conn, a: date, b: date, today: date, carried: float) -> dict:
         even_era = a >= EVEN_FROM
         if even_era and not _bonus_check(a):
             # The same two moves every paycheck; netting with Ally is just how one transfer is made.
-            lines_out.append(["To Chase Savings (half of rent)", _rent_move(a), True])
+            halves = savings_halves(a)
+            lines_out.append(["To Chase Savings (half of " + " and ".join(
+                "rent" if w == "Rent" else "car insurance" if w == "GEICO" else w for w, _ in halves) + ")",
+                round(sum(x for _, x in halves), 2), True])
             lines_out.append(["To Ally (yearly bills, student loan)", to_ally(a), True])
             lines_out.append(["Bills (half of each month's)", even, True])
             lines_out += [[w.replace(", your half", "") + " (half)", round(x / 2, 2), True] for w, x in OTHER_MONTHLY]
