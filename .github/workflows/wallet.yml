@@ -1,0 +1,88 @@
+name: Update wallet
+
+on:
+  schedule:
+    - cron: "23 * * * *"  # about hourly; GitHub may run it late or skip one when busy
+  workflow_dispatch:
+    inputs:
+      answers:
+        description: "Answers from the wallet page (JSON)"
+        required: false
+        default: ""
+      live:
+        description: "1 = have Plaid check the banks now (he tapped refresh)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: wallet
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    env:
+      PLAID_CLIENT_ID: ${{ secrets.PLAID_CLIENT_ID }}
+      PLAID_SECRET: ${{ secrets.PLAID_SECRET }}
+      PLAID_ENV: ${{ secrets.PLAID_ENV }}
+      WALLET_KEY: ${{ secrets.WALLET_KEY }}
+      DB_KEY: ${{ secrets.DB_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt 
+      # His money details are kept encrypted in private/; this writes app/wallet.py from them.
+      - run: python -m app.vault open
+
+      # The database (bank tokens and history) lives encrypted on the "db" release.
+      - run: gh release download db -p finance.db.enc
+      - run: python -m app.cloud open
+      - run: python -m app.cloud answer
+        env:
+          ANSWERS: ${{ inputs.answers }}
+      # His popup notes, read by Claude Haiku on the plan's API credit. Skipped without the key.
+      - run: python -m app.cloud readnotes
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - run: python -m app.cloud run
+        env:
+          LIVE: ${{ inputs.live }}
+      - run: python -m app.cloud seal
+      - run: gh release upload db finance.db.enc --clobber
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      # GitHub sometimes can't find the artifact it was just handed ("No artifacts named
+      # github-pages"), a hiccup on its side. Wait and try once more before failing.
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      # GitHub pauses scheduled runs after 60 quiet days; an empty commit now and then keeps it going.
+      - name: Keep the schedule alive
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 3888000 ]; then
+            git config user.name "wallet-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Keep the hourly update running"
+            git push
+          fi

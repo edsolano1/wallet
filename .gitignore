@@ -1,0 +1,29 @@
+# Secrets. Never commit these.
+.env
+
+# Local database and Plaid access tokens live here.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+__pycache__/
+*.pyc
+.venv/
+
+# Personal notes and generated files that stay on this computer.
+RECONCILIATION.md
+TASKS.md
+dashboard.html
+*.enc
+owed.json
+!owed.enc
+notes_seen.json
+
+# His money details: only the encrypted copies in private/ are committed (python -m app.vault seal).
+app/wallet.py
+WALLET-RULES.md
+!private/*.enc
+
+# Backup of the old git history (Dec 14), kept on this computer only.
+history-backup/

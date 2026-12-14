@@ -1,0 +1,566 @@
+"""
+Runs the wallet in GitHub Actions, so the phone can read it without a login.
+
+    python -m app.cloud open    finance.db.enc -> finance.db   (DB_KEY)
+    python -m app.cloud run     sync Plaid, match transfers, write docs/wallet.enc (WALLET_KEY)
+    python -m app.cloud seal    finance.db -> finance.db.enc   (DB_KEY)
+
+Both files are AES-GCM encrypted, so the public repo and its public page show nothing.
+The page decrypts wallet.enc with a key the phone keeps in the link's #fragment, which
+browsers never send to a server.
+"""
+
+import base64
+import json
+import os
+import re
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from . import config, db, wallet
+
+HOME = ZoneInfo("America/Phoenix")
+ROOT = config.PROJECT_ROOT
+SEALED_DB = ROOT / "finance.db.enc"
+OUT = ROOT / "docs" / "wallet.enc"
+# Money people owe him, sealed with DB_KEY so names and amounts stay out of the public repo.
+# Edit owed.json (kept on this computer only), then `python -m app.cloud owe` to reseal it.
+OWED_PLAIN = ROOT / "owed.json"
+OWED = ROOT / "owed.enc"
+# Under this much left, a request counts as paid (split rounding can leave a cent).
+OWED_SLACK = 0.50
+
+
+def _key(name: str) -> bytes:
+    raw = os.environ[name].strip()
+    return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+
+
+def seal(data: bytes, key: bytes) -> bytes:
+    nonce = os.urandom(12)
+    return nonce + AESGCM(key).encrypt(nonce, data, None)
+
+
+def unseal(blob: bytes, key: bytes) -> bytes:
+    return AESGCM(key).decrypt(blob[:12], blob[12:], None)
+
+
+PRETTY = {
+    "FOOD_AND_DRINK": "Food & drink", "GENERAL_MERCHANDISE": "Shopping",
+    "TRANSPORTATION": "Transportation", "ENTERTAINMENT": "Entertainment",
+    "PERSONAL_CARE": "Personal care", "GENERAL_SERVICES": "Services",
+    "HOME_IMPROVEMENT": "Home", "MEDICAL": "Medical", "TRAVEL": "Travel",
+    "TRANSFER_IN": "Money back", "GOVERNMENT_AND_NON_PROFIT": "Government & giving",
+}
+
+
+def owed(conn) -> dict | None:
+    return _owed(conn)[0]
+
+
+def _charges_for(conn, spec) -> list[dict]:
+    """
+    The charge(s) a payback request was for. owed.json names them by a piece of the
+    merchant name and the purchase day ({"match": "luv sushi", "on": "2026-11-13"}), which
+    still finds the charge after a pending one posts under a new id; app splits name the id.
+    """
+    out = []
+    for f in spec or []:
+        if f.get("pid"):
+            r = conn.execute("SELECT plaid_transaction_id AS pid, -amount AS amt FROM transactions"
+                             " WHERE plaid_transaction_id = ?", (f["pid"],)).fetchone()
+        else:
+            r = conn.execute(
+                "SELECT plaid_transaction_id AS pid, -amount AS amt FROM transactions"
+                " WHERE amount < 0 AND COALESCE(authorized_date, date) = ?"
+                " AND LOWER(COALESCE(merchant_name, '') || ' ' || name) LIKE ? ORDER BY pending, id DESC LIMIT 1",
+                (f["on"], f"%{f['match'].lower()}%")).fetchone()
+        if r:
+            out.append(dict(r))
+    return out
+
+
+def _owed(conn) -> tuple[dict | None, dict, dict]:
+    """
+    What people still owe him, shown as possible money back, never counted in the wallet.
+
+    Requests clear as Zelles come in on or after the day they were made, oldest first.
+    A request naming someone only takes that person's Zelles; a split he answered in
+    the app names no one (he may have split with anyone), so it takes any Zelle left
+    over. The Zelles themselves already count as paybacks.
+    """
+    asks = []
+    if OWED.exists() and "DB_KEY" in os.environ:
+        asks = json.loads(unseal(OWED.read_bytes(), _key("DB_KEY")))
+    # Claude's corrections after reading his notes: {"answer_for": <Plaid id>, "share": .., "who": .., "what": ..}
+    fixes = {a["answer_for"]: a for a in asks if a.get("answer_for")}
+    asks = [a for a in asks if not a.get("answer_for")]
+    # Charges he answered "split" in the app: half is owed, tip estimate included
+    # until the charge posts with the real tip.
+    for r in conn.execute(
+            "SELECT t.amount, t.pending, t.pfc_primary, t.pfc_detailed, t.is_transfer, t.transfer_kind,"
+            " COALESCE(t.merchant_name, t.name) AS what, t.name AS raw_name, NULL AS tag,"
+            " COALESCE(t.authorized_date, t.date) AS date, ans.who, ans.answered_on, ans.share,"
+            " ans.plaid_transaction_id AS pid, ans.reply"
+            " FROM answers ans JOIN transactions t ON t.plaid_transaction_id = ans.plaid_transaction_id"
+            " WHERE ans.answer = 'split'"):
+        r = dict(r)
+        fix = fixes.get(r["pid"], {})
+        if fix.get("share") is not None:
+            r["share"] = fix["share"]
+        r["who"] = fix.get("who", r["who"])
+        if fix.get("what"):
+            r["what"] = fix["what"]
+        full = -float(r["amount"]) + wallet._tip(r)
+        asks.append({"who": r["who"], "what": r["what"] or "Shared charge",
+                     "amount": round(r["share"] if r["share"] is not None else full / 2, 2),
+                     "since": r["answered_on"],
+                     "note": "; ".join(x for x in ("pending, tip estimated" if r["pending"] else "",
+                                                     f"Claude: {r['reply']}" if r["reply"] else "") if x),
+                     "for": [{"pid": r["pid"]}]})
+    paid_for: dict[str, list[str]] = {}  # Zelle id -> what it paid for
+    # Charge id -> {"paid": paid back so far, "due": still owed}, so a charge can show its payback.
+    back: dict[str, dict] = {}
+    # Zelle id -> how much of it went to requests tied to a charge. That part already shows
+    # on the charge, so the where-it-went screen doesn't count it a second time.
+    linked: dict[str, float] = {}
+    if not asks:
+        return None, paid_for, back, linked
+
+    items = []
+    def keep(a, left):
+        if left >= OWED_SLACK:
+            items.append({"who": a.get("who") or "", "what": a["what"], "amount": a["amount"],
+                          "left": round(left, 2), "since": a["since"], "note": a.get("note", "")})
+
+    # A card credit he is expecting (rewards redeemed as a statement credit) clears
+    # when a credit of that amount lands on a card; it then counts as money back.
+    for a in (a for a in asks if a.get("card")):
+        landed = conn.execute(
+            "SELECT 1 FROM transactions t JOIN accounts ac ON ac.id = t.account_id"
+            " WHERE ac.type = 'credit' AND ABS(t.amount - ?) < 0.01 AND t.date >= ?",
+            (a["amount"], a["since"])).fetchone()
+        if not landed:
+            keep(a, a["amount"])
+
+    people = sorted((a for a in asks if not a.get("card")), key=lambda a: (not a.get("who"), a["since"]))
+    if people:
+        pool = [dict(r) for r in conn.execute(
+            "SELECT plaid_transaction_id AS pid, LOWER(name) AS name, date, amount AS left FROM transactions"
+            " WHERE amount > 0 AND date >= ? AND LOWER(name) LIKE '%zelle%' ORDER BY date",
+            (min(a["since"] for a in people),))]
+        for a in people:  # named requests first, then the open splits
+            need = a["amount"]
+            match = (a.get("match") or a.get("who") or "").lower()
+            rows = _charges_for(conn, a.get("for"))
+            fits = [z for z in pool if z["date"] >= a["since"] and z["left"] > 0 and match in z["name"]]
+            # A Zelle for exactly this amount is the one that paid it, even if another came first.
+            fits.sort(key=lambda z: abs(z["left"] - need) >= 0.01)
+            for z in fits:
+                if need < OWED_SLACK:
+                    break
+                take = min(need, z["left"])
+                z["left"] -= take
+                need -= take
+                paid_for.setdefault(z["pid"], []).append(a["what"])
+                if rows:
+                    linked[z["pid"]] = linked.get(z["pid"], 0.0) + take
+            keep(a, need)
+            due = need if need >= OWED_SLACK else 0.0
+            whole = sum(r["amt"] for r in rows)
+            for r in rows:  # a request covering two charges is shared by their size
+                part = r["amt"] / whole if whole else 1 / len(rows)
+                b = back.setdefault(r["pid"], {"paid": 0.0, "due": 0.0})
+                b["paid"] += (a["amount"] - due) * part
+                b["due"] += due * part
+    return ({"total": round(sum(i["left"] for i in items), 2), "items": items} if items else None), paid_for, back, linked
+
+
+# Reads his popup notes with Claude, paid from the API credit that comes with his plan.
+# Haiku is plenty for "she pays 13.18": one short call per note, a fraction of a cent.
+NOTE_MODEL = "claude-haiku-5-5"
+NOTE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string", "enum": ["keep", "split", "solo", "settled"]},
+        "change_share": {"type": "boolean"},
+        "share": {"type": "number"},
+        "change_who": {"type": "boolean"},
+        "who": {"type": "string"},
+        "reply": {"type": "string"},
+    },
+    "required": ["answer", "change_share", "share", "change_who", "who", "reply"],
+    "additionalProperties": False,
+}
+NOTE_RULES = """You read one short note Eddie typed when his budgeting app asked whether a charge was split.
+Decide what the note changes about money owed back to him for that charge, nothing else.
+
+- answer: "split" if someone owes him part of it, "solo" if it was just him, "settled" if it was split but
+  already paid back (cash, they paid him already), "keep" to leave his original answer as is.
+- share: what the OTHER person owes him in dollars, only when the note gives or implies an amount
+  (e.g. "I'm paying 17, she pays 13.18" -> 13.18; "she owes a third" -> a third of the total). Otherwise
+  set change_share false and share 0.
+- who: the other person's first name if the note names them, else change_who false and who "".
+- reply: one short sentence to Eddie saying what you changed, or that the note was just noted.
+If the note is only context or unclear, change nothing ("keep", both flags false)."""
+
+
+def read_notes(limit: int = 10) -> None:
+    """In the workflow: turn new popup notes into share/who/answer changes. Needs ANTHROPIC_API_KEY."""
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return
+    import anthropic
+
+    db.migrate()
+    client = anthropic.Anthropic()
+    done = 0
+    with db.connect() as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT a.plaid_transaction_id AS pid, a.answer, a.share, a.who, a.note,"
+            " COALESCE(t.merchant_name, t.name) AS what, t.name AS raw_name, t.amount, t.pending,"
+            " t.pfc_primary, t.pfc_detailed, t.is_transfer, t.transfer_kind, NULL AS tag"
+            " FROM answers a JOIN transactions t ON t.plaid_transaction_id = a.plaid_transaction_id"
+            " WHERE a.note IS NOT NULL AND TRIM(a.note) <> '' AND a.note_done = 0 LIMIT ?", (limit,))]
+        for r in rows:
+            full = round(-float(r["amount"]) + wallet._tip(r), 2)
+            pending = " (pending, tip estimated)" if r["pending"] else ""
+            share = f"${r['share']:.2f}" if r["share"] is not None else "half"
+            ask = (f"Charge: {r['what']}, ${full:.2f}{pending}.\n"
+                   f"His answer: {r['answer']}, other person's share: {share}.\n"
+                   f"His note: {r['note']}")
+            try:
+                res = client.messages.create(
+                    model=NOTE_MODEL, max_tokens=4000, system=NOTE_RULES,
+                    output_config={"effort": "low", "format": {"type": "json_schema", "schema": NOTE_SCHEMA}},
+                    messages=[{"role": "user", "content": ask}],
+                )
+            except anthropic.APIError:
+                continue  # tried again next run
+            if res.stop_reason != "end_turn":
+                conn.execute("UPDATE answers SET note_done = 1, reply = ? WHERE plaid_transaction_id = ?",
+                             ("Couldn't read this note; Claude will look at it with you.", r["pid"]))
+                continue
+            out = json.loads(next(b.text for b in res.content if b.type == "text"))
+            answer = r["answer"] if out["answer"] == "keep" else out["answer"]
+            share = r["share"]
+            if out["change_share"] and 0 <= out["share"] <= full + 0.01:
+                share = round(out["share"], 2)
+            who = out["who"][:40] if out["change_who"] and out["who"].strip() else r["who"]
+            conn.execute("UPDATE answers SET answer = ?, share = ?, who = ?, reply = ?, note_done = 1"
+                         " WHERE plaid_transaction_id = ?",
+                         (answer, share, who if answer == "split" else None, out["reply"][:300], r["pid"]))
+            done += 1
+        conn.commit()
+    print(f"notes read: {done}")  # the log is public: counts only
+
+
+NOTES_SEEN = ROOT / "notes_seen.json"
+
+
+def notes() -> None:
+    """
+    For Claude's hourly check, run on his computer: print the notes he typed in the
+    popup that Claude hasn't handled yet, or "none". Reads the live database from
+    the release, so it never touches the copy the workflow owns.
+    """
+    import sqlite3
+    import tempfile
+    import urllib.request
+
+    blob = urllib.request.urlopen("https://github.com/edsolano1/wallet/releases/download/db/finance.db.enc").read()
+    seen = set(json.loads(NOTES_SEEN.read_text())) if NOTES_SEEN.exists() else set()
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "f.db"
+        path.write_bytes(unseal(blob, _key("DB_KEY")))
+        conn = sqlite3.connect(path)
+        conn.row_factory = sqlite3.Row
+        rows = [dict(r) for r in conn.execute(
+            "SELECT a.plaid_transaction_id AS id, a.answer, a.share, a.note, a.answered_on,"
+            " COALESCE(t.merchant_name, t.name) AS merchant, t.amount, t.pending"
+            " FROM answers a LEFT JOIN transactions t ON t.plaid_transaction_id = a.plaid_transaction_id"
+            " WHERE a.note IS NOT NULL AND TRIM(a.note) <> ''")]
+        rows += [dict(r) for r in conn.execute(  # notes on any charge he tapped
+            "SELECT t.plaid_transaction_id AS id, 'note' AS answer, NULL AS share, n.note, n.updated_at AS answered_on,"
+            " COALESCE(t.merchant_name, t.name) AS merchant, t.amount, t.pending"
+            " FROM transaction_notes n JOIN transactions t ON t.id = n.transaction_id"
+            " WHERE n.note IS NOT NULL AND TRIM(n.note) <> ''")]
+        for q, kind in (("SELECT id, future AS answer, NULL AS share, note, answered_on FROM category_choices"
+                         " WHERE note IS NOT NULL AND TRIM(note) <> ''", "category"),
+                        ("SELECT 'msg-' || id AS id, 'message' AS answer, NULL AS share, body AS note,"
+                         " created_at AS answered_on FROM messages", "message")):
+            try:
+                rows += [dict(r, merchant=kind, amount=None, pending=0) for r in conn.execute(q)]
+            except sqlite3.OperationalError:
+                pass
+        conn.close()
+    new = [r for r in rows if f'{r["id"]}|{r["note"]}' not in seen]
+    print(json.dumps(new, indent=1) if new else "none")
+    if "--mark" in sys.argv:
+        NOTES_SEEN.write_text(json.dumps(sorted(seen | {f'{r["id"]}|{r["note"]}' for r in rows})))
+
+
+def answer(raw: str) -> None:
+    """
+    Store answers sent from the page: a JSON list of {"id", "answer", "who"?, "note"?}.
+    The note is for Claude to read; it never changes the arithmetic. "note" is a note on
+    any charge he tapped, with no split answer; it goes to transaction_notes.
+    It arrives as a workflow input, so anything malformed is dropped, not trusted.
+    """
+    try:
+        given = json.loads(raw or "[]")
+    except ValueError:
+        return
+    db.migrate()
+    with db.connect() as conn:
+        for a in given if isinstance(given, list) else []:
+            if isinstance(a, dict) and a.get("answer") == "route":
+                cid = str(a.get("id", ""))[:40]
+                note = str(a.get("note") or "").strip()[:500] or None
+                future = a.get("future") if a.get("future") in wallet.ROUTES or a.get("future") == "later" else None
+                leftover = a.get("leftover") if a.get("leftover") in wallet.ROUTES else None
+                if cid not in {e["id"] for e in wallet.ENDED} or not future:
+                    continue
+                if future == "later":  # keep asking; just keep what he wrote
+                    if note:
+                        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"[{cid}, deciding later] {note}",))
+                    continue
+                conn.execute("INSERT INTO category_choices (id, future, leftover, note, answered_on) VALUES (?, ?, ?, ?, ?)"
+                             " ON CONFLICT(id) DO UPDATE SET future = excluded.future, leftover = excluded.leftover,"
+                             " note = COALESCE(excluded.note, category_choices.note), answered_on = excluded.answered_on",
+                             (cid, future, leftover, note, datetime.now(HOME).date().isoformat()))
+                continue
+            if isinstance(a, dict) and a.get("answer") in ("needs_add", "needs_keep"):
+                key = str(a.get("id", ""))[:10]
+                today = datetime.now(HOME).date()
+                amount = wallet.leftover_for(conn, key, today) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", key) else None
+                if amount is not None:
+                    conn.execute("INSERT OR IGNORE INTO needs_cashins (month, answer, amount, answered_on) VALUES (?, ?, ?, ?)",
+                                 (key, a["answer"][6:], amount, today.isoformat()))
+                continue
+            if not isinstance(a, dict) or a.get("answer") not in ("split", "solo", "settled", "note"):
+                continue
+            pid = str(a.get("id", ""))[:80]
+            row = conn.execute("SELECT id FROM transactions WHERE plaid_transaction_id = ?", (pid,)).fetchone()
+            if not row:
+                continue
+            if a["answer"] == "note":
+                text = str(a.get("note") or "").strip()[:500]
+                if text:
+                    conn.execute("INSERT INTO transaction_notes (transaction_id, note) VALUES (?, ?)"
+                                 " ON CONFLICT(transaction_id) DO UPDATE SET note = excluded.note,"
+                                 " updated_at = datetime('now')", (row[0], text))
+                continue
+            who = str(a["who"])[:40] if a.get("who") and a["answer"] == "split" else None
+            note = str(a.get("note") or "").strip()[:500] or None
+            try:  # what they owe, when it isn't half
+                share = round(float(a["share"]), 2) if a.get("share") not in (None, "") and a["answer"] == "split" else None
+            except (TypeError, ValueError):
+                share = None
+            if share is not None and not 0 < share < 10000:
+                share = None
+            conn.execute("INSERT INTO answers (plaid_transaction_id, answer, who, answered_on, note, share)"
+                         " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(plaid_transaction_id) DO UPDATE SET"
+                         " answer = excluded.answer, who = excluded.who, share = excluded.share,"
+                         " note = COALESCE(excluded.note, answers.note)",
+                         (pid, a["answer"], who, datetime.now(HOME).date().isoformat(), note, share))
+        conn.commit()
+
+
+def _paycheck(conn, start: date) -> dict | None:
+    """The pay deposit that started this pay period, so the bar can show the whole check."""
+    r = conn.execute(
+        "SELECT t.amount, t.date FROM transactions t JOIN accounts a ON a.id = t.account_id"
+        " WHERE a.mask = ? AND t.amount > 0 AND t.pfc_detailed = 'INCOME_SALARY'"
+        " AND t.date BETWEEN ? AND ? ORDER BY t.amount DESC LIMIT 1",
+        (wallet.BILLS_ACCOUNT, (start - timedelta(days=3)).isoformat(), (start + timedelta(days=3)).isoformat())).fetchone()
+    return {"amount": round(float(r[0]), 2), "date": r[1]} if r else None
+
+
+def bank_slug(name) -> str:
+    """Which logo the page shows for an account, from the bank's name at Plaid."""
+    n = (name or "").lower()
+    if "omaha" in n or "fnbo" in n:
+        return "fnbo"
+    return next((k for k in ("chase", "ally", "barclays", "fidelity", "empower") if k in n), "")
+
+
+def snapshot(conn, today: date) -> dict:
+    s = wallet.summary(conn, today)
+    start = date.fromisoformat(s["period_start"])
+    three = today - timedelta(days=2)
+    rows = wallet._rows(conn, min(start, three), today + timedelta(days=1))
+    counted = [r for r in rows if wallet._is_spending(r)]
+
+    def cost(rs):
+        return round(wallet._cost(rs) - wallet._paid_back(rs), 2)
+
+    # Newest first: by purchase day, then by when the charge first showed up that day.
+    counted.sort(key=lambda r: (r["date"], r.get("seen") or ""), reverse=True)
+    owing, paid_for, back, linked = _owed(conn)
+
+    def label(r):
+        """A Zelle back says who sent it and what for, not the bank's raw line."""
+        m = re.search(r"zelle payment from ([a-z]+)", r["what"] or "", re.I)
+        if float(r["amount"]) <= 0 or not m:
+            name = r["what"] or "Charge"
+            if "nayax" in name.lower():
+                name = "Water machine (Nayax)"
+            return name, None
+        why = paid_for.get(r["pid"])
+        return f"Zelle from {m.group(1).title()}", "Paid back · " + (" + ".join(why) if why else "what for? tell Claude")
+
+    notes_by_pid = {r[0]: r[1] for r in conn.execute(
+        "SELECT t.plaid_transaction_id, n.note FROM transaction_notes n JOIN transactions t ON t.id = n.transaction_id"
+        " WHERE n.note IS NOT NULL AND TRIM(n.note) <> ''")}
+    charges = [{
+        "id": r["pid"],
+        "merchant": label(r)[0],
+        "amount": round(float(r["amount"]), 2),
+        "date": r["date"],
+        "category": label(r)[1] or ("Groceries" if wallet.is_grocery(r) else "Gas" if wallet.is_gas_station(r) and abs(float(r["amount"])) >= wallet.GAS_MIN_FILLUP
+                    else PRETTY.get(r["pfc_primary"] or "", (r["pfc_primary"] or "").replace("_", " ").title())),
+        "pending": bool(r["pending"]),
+        "tip": round(wallet._tip(r), 2),
+        # Paid back on this charge so far, and what's still coming (from the owed list).
+        "back": round(back.get(r["pid"], {}).get("paid", 0.0), 2),
+        "back_due": round(back.get(r["pid"], {}).get("due", 0.0), 2),
+        "linked": round(linked.get(r["pid"], 0.0), 2),  # on a Zelle back: the part shown on its charge
+        "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
+    } for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
+
+    period = [r for r in counted if r["date"] >= start.isoformat() and not wallet._counts_as_payback(r)]
+    ask_from = max(wallet.SPLIT_ASK_FROM, today - timedelta(days=14)).isoformat()
+    questions = [{"id": r["pid"], "merchant": r["what"] or "Charge", "date": r["date"], "why": why,
+                  "amount": round(-float(r["amount"]) + wallet._tip(r), 2), "pending": bool(r["pending"])}
+                 for r in wallet._rows(conn, date.fromisoformat(ask_from), today + timedelta(days=1))
+                 if (why := wallet.split_question(r))]
+    needs = []
+    env = s.get("needs_env")
+    if env:  # the envelope era: this month so far against the monthly budget
+        m0, m1 = wallet.needs_month(today)
+        for l in wallet.needs_month_lines(conn, m0, m1, today):
+            l["trips"] = [{"what": w, "gas": g} for w, g in wallet.trip_gas(m0, m1, today, lambda a, b: wallet.needs_spent(conn, "Gas", a, b + timedelta(days=1)))] if l["name"] == "Gas" else []
+            l["month"] = "this paycheck"
+            l["period"] = m0.isoformat()
+            needs.append(l)
+    for name, (budget, cats) in ([] if env else wallet.NEEDS.items()):
+        if name == "Gas":  # small gas-station charges are snacks, not fill-ups
+            hits = [r for r in period if wallet.is_gas_station(r) and abs(float(r["amount"])) >= wallet.GAS_MIN_FILLUP]
+        else:
+            hits = [r for r in period if wallet.is_grocery(r)]
+        used = wallet._cost(hits)
+        on = lambda a, b: wallet._cost([r for r in hits if a.isoformat() <= r["date"] <= b.isoformat()])
+        trips = wallet.trip_gas(start, start + timedelta(days=14), today, on) if name == "Gas" else []
+        budget += sum(g for _, g in trips)
+        needs.append({"name": name, "budget": budget, "spent": round(used, 2),
+                      "left": round(max(budget - used, 0), 2),
+                      "trips": [{"what": w, "gas": g} for w, g in trips]})
+    still_needed = 0.0 if env else sum(n["left"] for n in needs)  # the envelope already holds it
+
+    used_fund = sum(a for _, a in wallet.FUND_SPENT)
+    held = sum(a for _, a in wallet.FUND_HELD)
+    credit = sum(a for _, a in wallet.FUND_CREDIT_TO_CONFIRM)
+    back = sum(a for _, a in wallet.FUND_CREDITS)
+    saved = wallet.FUND_SAVED + sum(x for d, x in wallet.FUND_REFILLS if d <= today)  # a refill counts from its payday
+    left = wallet.fund_left(today)
+    fund = {"name": "Black Friday Fund", "saved": saved, "planned": saved,
+            "spent": round(used_fund, 2), "held": round(held, 2), "credit": round(credit, 2),
+            "left": round(left, 2), "left_planned": round(left, 2), "closes": wallet.FUND_CLOSE.isoformat(),
+            "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_info(w)} for w, a in wallet.FUND_SPENT]
+                     + [{"what": w, "amount": a, "kind": "held", **wallet.fund_info(w)} for w, a in wallet.FUND_HELD]
+                     + [{"what": w, "amount": a, "kind": "back"} for w, a in wallet.FUND_CREDITS]
+                     + [{"what": w, "amount": a, "kind": "credit"} for w, a in wallet.FUND_CREDIT_TO_CONFIRM]
+                     + [{"what": w, "amount": a, "kind": "earlier", "note": n} for w, a, n in wallet.FUND_EARLIER],
+            "watch": [{"what": w, "price": a, "note": n, "img": wallet.fund_info(w).get("img")} for w, a, n in wallet.FUND_WATCH],
+            "show": today <= wallet.FUND_SHOW_UNTIL}
+
+    banks = [dict(r) for r in conn.execute(
+        "SELECT institution_name AS name, status, last_sync_at, last_sync_error FROM items")]
+    flight = wallet.in_flight_adjust(conn, today)
+    return {
+        **s,
+        "today": today.isoformat(),
+        "spent_today": cost([r for r in counted if r["date"] == today.isoformat()]),
+        "spent_3d": cost([r for r in counted if r["date"] >= three.isoformat()]),
+        "charges": charges,
+        "needs": needs,
+        "accounts": [{"name": wallet.NICKNAMES.get(r["mask"], r["name"]), "mask": r["mask"], "type": r["type"],
+                      "bank": bank_slug(r["bank"]),
+                      # As it will be once the money on the way lands (his ask, Nov 28).
+                      "balance": round((r["available_balance"] if r["type"] == "depository" and r["available_balance"] is not None
+                                        else r["current_balance"] or 0) + flight["adj"].get(r["mask"], 0.0), 2),
+                      "on_way": flight["notes"].get(r["mask"], []),
+                      "as_of": r["last_synced_at"]}
+                     for r in conn.execute(
+                         "SELECT a.name, a.mask, a.type, a.current_balance, a.available_balance, a.last_synced_at,"
+                         " i.institution_name AS bank FROM accounts a LEFT JOIN items i ON i.id = a.item_id"
+                         " WHERE a.type = 'depository' OR COALESCE(a.current_balance, 0) <> 0"
+                         " ORDER BY a.type, a.current_balance DESC")],
+        "moves": [{"date": r["date"], "amount": round(float(r["amount"]), 2), "what": r["what"], "account": r["acct"]}
+                  for r in conn.execute(
+                      "SELECT t.date, t.amount, COALESCE(t.merchant_name, t.name) AS what, a.name || ' ' || a.mask AS acct"
+                      " FROM transactions t JOIN accounts a ON a.id = t.account_id"
+                      " WHERE t.date >= ? AND t.transfer_kind = 'self_transfer' AND t.amount < 0"
+                      " ORDER BY t.date DESC LIMIT 8", ((today - timedelta(days=21)).isoformat(),))],
+        "free": round(s["left"] - still_needed, 2),
+        "fund": fund,
+        "business": wallet.business(),
+        "needs_leftover": wallet.needs_leftover(conn, today),
+        "ended": wallet.ended_open(conn),
+        "calendar": wallet.money_calendar(conn, today),
+        "needs_from": wallet.NEEDS_FROM.isoformat(),
+        "owed": owing,
+        "bills": wallet.upcoming_bills(conn, today, s, (owing or {}).get("total", 0.0)),
+        "budget": wallet.monthly_budget(conn, today),
+        "paychecks": wallet.paycheck_flow(conn, today),
+        "to_move": wallet.money_moves(conn, today),
+        "paycheck": _paycheck(conn, start),
+        # Even bills (his rule, Nov 28): this paycheck's halves, set aside on payday.
+        "even": {"era": start >= wallet.EVEN_FROM,
+                 "lines": [{"what": re.sub(r" \(.*\)$", "", x["what"]) + " (half)", "amount": x["amount"]}
+                           for x in wallet.even_bills(start)]
+                          + ([{"what": n.replace(", your half", "") + " (half)", "amount": round(x / 2, 2)}
+                              for n, x in wallet.OTHER_MONTHLY] if wallet.even_bills(start) else [])
+                          + ([{"what": "Bills money for December", "amount": wallet.EVEN_START_BILLS}]
+                             if start == wallet.EVEN_START else [])},
+        "questions": questions,
+        "banks": [{"name": b["name"], "ok": b["status"] == "healthy"} for b in banks],
+        "updated": datetime.now(HOME).isoformat(timespec="seconds"),
+    }
+
+
+def run() -> None:
+    from . import sync, transfers
+
+    db.migrate()
+    out = sync.sync_all(live=os.environ.get("LIVE") == "1")
+    sync.backfill_purchase_dates()
+    out["transfers"] = transfers.run()
+    print(json.dumps({k: v for k, v in out.items() if k != "transfers"}))  # counts only, no money
+    with db.connect() as conn:
+        data = snapshot(conn, datetime.now(HOME).date())
+    data["errors"] = out["errors"]
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_text(base64.b64encode(seal(json.dumps(data).encode(), _key("WALLET_KEY"))).decode())
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "open":
+        config.DATABASE_PATH.write_bytes(unseal(SEALED_DB.read_bytes(), _key("DB_KEY")))
+    elif cmd == "seal":
+        SEALED_DB.write_bytes(seal(config.DATABASE_PATH.read_bytes(), _key("DB_KEY")))
+    elif cmd == "run":
+        run()
+    elif cmd == "answer":
+        answer(os.environ.get("ANSWERS", ""))
+    elif cmd == "readnotes":
+        read_notes()
+    elif cmd == "notes":
+        notes()
+    elif cmd == "owe":
+        OWED.write_bytes(seal(OWED_PLAIN.read_bytes(), _key("DB_KEY")))
