@@ -1,0 +1,27 @@
+name: Clean up old runs
+
+# One-time: delete past runs whose titles are old commit messages (his ask, Dec 14).
+# Runs titled "Update wallet", "Spending check" or "Wallet app" stay. Removed after it runs.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/cleanup-runs.yml]
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.display_title != "Update wallet" and .display_title != "Spending check"
+                   and .display_title != "Wallet app" and .display_title != "Clean up old runs"
+                   and .status == "completed") | .id' > ids.txt
+          echo "Deleting $(wc -l < ids.txt) runs"
+          while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id" --silent || echo "skip $id"
+          done < ids.txt
