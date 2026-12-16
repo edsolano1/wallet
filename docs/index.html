@@ -608,7 +608,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       <div class="fundrow"><b id="biz-total">—</b><span id="biz-sub"></span></div>
       <div class="list" id="biz-list"></div>
     </section>
-    <section class="card" id="biz-add-card" hidden><h2>Not on the list yet</h2><div class="list" id="biz-add"></div></section>
+    <section class="card" id="biz-add-card" hidden><h2>Pending, or not on the list yet</h2><div class="list" id="biz-add"></div></section>
     <p class="note">Amounts are the write-off: the business share, not always the full price. To add one, tell Claude in the wallet chat.</p>
   </div>
 
@@ -1634,7 +1634,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       g.items.forEach(i=>{const r=el("div","row");r.append(el("div","m",i.what),el("div","a",cents(i.amount)),
         el("div","d",[i.date?mo(i.date):null,i.where,i.note].filter(Boolean).join(" · ")));L.append(r)})});
     const A=$("biz-add");A.innerHTML="";$("biz-add-card").hidden=!(b.to_add||[]).length;
-    (b.to_add||[]).forEach(i=>{const r=el("div","row");r.append(el("div","m",i.what),el("div","a",i.amount==null?"?":cents(i.amount)),el("div","d",i.note||""));A.append(r)});
+    (b.to_add||[]).forEach(i=>{const r=el("div","row");r.append(el("div","m",i.what),el("div","a",i.amount==null?"?":(i.amount<0?"−":"")+cents(i.amount)),el("div","d",i.note||""));A.append(r)});
   }
 
   function drawAccounts(w){
