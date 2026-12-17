@@ -66,9 +66,9 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .fundrow span{font-size:13px;color:var(--muted)}
 #ring text{font-family:var(--display);font-weight:800;fill:var(--fg)}
 .tools{position:absolute;top:12px;right:12px;display:flex;gap:8px}
-#pull,#bell{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);-webkit-tap-highlight-color:transparent;display:grid;place-items:center;cursor:pointer}
-#pull:active,#bell:active{background:var(--bg)}
-#pull.spin{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+#pull,#bell,#acct-pull{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);-webkit-tap-highlight-color:transparent;display:grid;place-items:center;cursor:pointer}
+#pull:active,#bell:active,#acct-pull:active{background:var(--bg)}
+#pull.spin,#acct-pull.spin{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
 #bell-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px var(--body);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
 #home .hero>.eyebrow{padding-right:96px}
 /* Notifications (his ask, Nov 28): what's waiting on him, one tap from each. */
@@ -81,7 +81,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .nt::after{content:"";width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;margin-right:3px}
 .nt:disabled{cursor:default}.nt:disabled::after{visibility:hidden}
 .nt:active:not(:disabled){opacity:.6}
-#pull.spin svg{animation:spin .9s linear infinite}
+#pull.spin svg,#acct-pull.spin svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .paybar{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .track{position:relative;height:14px;border-radius:999px;background:var(--line)}
@@ -613,7 +613,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   </div>
 
   <div data-view="accounts" hidden>
-    <header class="top"><h1>Accounts</h1></header>
+    <header class="top" style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px"><h1>Accounts</h1><button id="acct-pull" aria-label="Check the banks now for new charges and balances"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.2L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4.5 13.5a7.8 7.8 0 0 0 13.9 3.3L20 15"/><path d="M20 19.5V15h-4.5"/></svg></button></header>
+    <p class="note" id="acct-msg" hidden></p>
     <section class="card" id="acct-card" hidden>
       <div class="list" id="accts"></div>
     </section>
@@ -697,7 +698,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   try{ if(key) localStorage.setItem("wallet.k",key); else key=localStorage.getItem("wallet.k"); }catch(e){}
   if(location.hash) history.replaceState(null,"",location.pathname);
 
-  const msg=t=>{const m=$("msg");m.textContent=t;m.hidden=!t;m.classList.toggle("info",!/Couldn|doesn't match|needs its key/.test(t))};
+  const msg=t=>{const am=$("acct-msg");if(am){am.textContent=t;am.hidden=!t}const m=$("msg");m.textContent=t;m.hidden=!t;m.classList.toggle("info",!/Couldn|doesn't match|needs its key/.test(t))};
   const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 
   async function load(){
@@ -1637,6 +1638,9 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     (b.to_add||[]).forEach(i=>{const r=el("div","row");r.append(el("div","m",i.what),el("div","a",i.amount==null?"?":(i.amount<0?"−":"")+cents(i.amount)),el("div","d",i.note||""));A.append(r)});
   }
 
+  // "datetime('now')" from the database is UTC without a zone.
+  const ago=s=>{const d=new Date(String(s).replace(" ","T")+(/[zZ]|[+-]\d\d:?\d\d$/.test(s)?"":"Z")),m=Math.round((Date.now()-d)/60000);
+    return isNaN(m)?"":m<1?"just now":m<60?`${m} min ago`:m<1440?d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString("en-US",{month:"short",day:"numeric"})};
   function drawAccounts(w){
     if(!w.accounts){$("acct-card").hidden=true;return}
     $("acct-card").hidden=false;
@@ -1649,7 +1653,9 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
         if(BANKS[bank]){bd.setAttribute("role","img");bd.setAttribute("aria-label",BANKS[bank].n)}
         const way=(a.on_way||[]).map(x=>`${x.amount<0?"−":"+"}${cents(Math.abs(x.amount))} ${x.what}`);
         r.append(bd,el("div","m",`${a.name} ··${a.mask}`),el("div","a"+(card&&a.balance<0?" in":""),(card&&a.balance<0?"+":"")+money(Math.abs(a.balance))));
-        if(way.length)r.append(el("div","d way","On the way: "+way.join(" · ")));A.appendChild(r)})};
+        if(way.length)r.append(el("div","d way","On the way: "+way.join(" · ")));
+        const info=[];if(a.pending&&a.pending.count)info.push(`Includes ${cents(a.pending.total)} pending (${a.pending.count})`);
+        if(a.as_of)info.push("Updated "+ago(a.as_of));if(info.length)r.append(el("div","d",info.join(" · ")));A.appendChild(r)})};
     kinds.forEach(([t,title])=>grp(title,w.accounts.filter(a=>a.type===t),t==="credit"));
     grp("Other",w.accounts.filter(a=>!known.includes(a.type)),false);
     const M=$("moves");M.innerHTML="";
@@ -1733,12 +1739,13 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   document.querySelector("#home .hero").addEventListener("click",e=>{if(e.target.closest("#paybar,#owed,#pull,a,button"))return;openMoney()});
   addEventListener("hashchange",show);show();
   // Starts the GitHub update right now. The token stays on this phone only.
-  const spin=on=>$("pull").classList.toggle("spin",on);
+  const spin=on=>{$("pull").classList.toggle("spin",on);$("acct-pull").classList.toggle("spin",on)};
   const hasToken=()=>{try{return !!localStorage.getItem("wallet.gh")}catch(e){return false}};
   function connect(){const t=(prompt("To send from this browser, paste the GitHub token your phone uses. It stays in this browser only.")||"").trim();
     if(t){try{localStorage.setItem("wallet.gh",t)}catch(e){}$("gh-link").hidden=true}return t}
   $("gh-link").hidden=hasToken();$("gh-link").onclick=()=>{if(connect())toast("Connected ✓")};
   $("pull").onclick=async()=>{if($("pull").classList.contains("spin"))return;spin(true);try{await pull()}finally{spin(false)}};
+  $("acct-pull").onclick=()=>$("pull").click();
   async function pull(withAnswers){
     const queue=store("wallet.queue")||[];
     let t=null;try{t=localStorage.getItem("wallet.gh")}catch(e){}

@@ -491,12 +491,15 @@ def snapshot(conn, today: date) -> dict:
         "accounts": [{"name": wallet.NICKNAMES.get(r["mask"], r["name"]), "mask": r["mask"], "type": r["type"],
                       "bank": bank_slug(r["bank"]),
                       # As it will be once the money on the way lands (his ask, Nov 28).
+                      # Cards: pending charges count too (his rule: pending is spent).
                       "balance": round((r["available_balance"] if r["type"] == "depository" and r["available_balance"] is not None
-                                        else r["current_balance"] or 0) + flight["adj"].get(r["mask"], 0.0), 2),
+                                        else r["current_balance"] or 0) + flight["adj"].get(r["mask"], 0.0)
+                                       + (wallet.card_pending(conn, r["id"], r["mask"])["add"] if r["type"] == "credit" else 0.0), 2),
                       "on_way": flight["notes"].get(r["mask"], []),
-                      "as_of": r["last_synced_at"]}
+                      "as_of": r["last_synced_at"], **({"pending": wallet.card_pending(conn, r["id"], r["mask"])}
+                                                      if r["type"] == "credit" else {})}
                      for r in conn.execute(
-                         "SELECT a.name, a.mask, a.type, a.current_balance, a.available_balance, a.last_synced_at,"
+                         "SELECT a.id, a.name, a.mask, a.type, a.current_balance, a.available_balance, a.last_synced_at,"
                          " i.institution_name AS bank FROM accounts a LEFT JOIN items i ON i.id = a.item_id"
                          " WHERE a.type = 'depository' OR COALESCE(a.current_balance, 0) <> 0"
                          " ORDER BY a.type, a.current_balance DESC")],
