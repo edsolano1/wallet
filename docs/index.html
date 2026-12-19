@@ -1954,7 +1954,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     };
     if(s.t&&s.k!=="ghost"){chargeRows(s.t);
       if(s.k==="env")D.note="Groceries and gas are paid from their own money set aside on payday, so this doesn't change your balance.";
-      else D.rows.push(["Your part",cents(Math.abs(s.amt))]);
+      else D.rows.push(["Comes off your balance",cents(Math.abs(s.amt))]);
       return D}
     if(s.k==="ghost"){
       const items=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(!s.who||o.who===s.who));
