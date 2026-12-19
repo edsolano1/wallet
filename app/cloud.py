@@ -434,6 +434,9 @@ def snapshot(conn, today: date) -> dict:
         "back_who": back.get(r["pid"], {}).get("who"),  # who still owes on it, for the story
         "logo": r.get("logo") or None,  # the merchant's logo from Plaid, for the story
         "icon": r.get("cat_icon") or None,  # Plaid's category icon when there's no logo
+        "raw": r.get("raw_name"),  # the bank's own line, for the story's details
+        "mask": r.get("mask"),  # which card or account it was on
+        "posted": r.get("posted"),
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
     } for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
 
