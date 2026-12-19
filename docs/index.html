@@ -1856,7 +1856,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     left.append(lab,num,sub);row.append(left,x);const prog=el("div","sprog"),pi=el("i");prog.append(pi);bar.append(row,prog);
     const track=el("div","strack"), intro=el("p","sintro");
     intro.innerHTML="Scroll down to play your paycheck from payday to today. Scroll up to rewind. <b>P</b> means the charge is still pending; it already counts.";
-    const H=TOP+S.length*STEP+260;track.style.height=H+"px";track.append(intro);
+    const H=TOP+(S.length-1)*STEP+Math.max(innerHeight,600);track.style.height=H+"px";track.append(intro);
     const svg=document.createElementNS(NS,"svg");svg.setAttribute("class","snake");svg.setAttribute("height",H);svg.setAttribute("viewBox",`0 0 84 ${H}`);
     const pts=S.map((s,i)=>({x:i%2?62:22,y:TOP+i*STEP}));
     const segs=[], nodes=[];
@@ -1874,11 +1874,11 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const amt=s.k==="end"?money(s.after):s.k==="mark"?money(s.set):(s.amt>0?"+":"−")+cents(Math.abs(s.amt));
       const a=el("div","sa "+(s.k==="end"||s.k==="mark"?"":s.k==="env"?"side":s.amt>0?"in":"out"),amt);
       c.append(w1,a,el("div","sd",`${fmt(s.date)} · ${s.sub}`));track.append(c);return c});
-    const fin=el("div","send","That's your paycheck so far. New charges join the story as they come in.");fin.style.top=(TOP+S.length*STEP+40)+"px";track.append(fin);
+    const fin=el("div","send","That's your paycheck so far. New charges join the story as they come in.");fin.style.top=(TOP+(S.length-1)*STEP+70)+"px";track.append(fin);
     root.append(bar,track);document.body.append(root);storyEl=root;document.documentElement.style.overflow="hidden";
     let shown=-1;
     const tick=()=>{
-      const line=root.scrollTop+root.clientHeight*.55-bar.offsetHeight*.4;
+      const line=root.scrollTop+TOP+1;
       let cur=0;pts.forEach((p,i)=>{if(p.y<=line)cur=i});
       segs.forEach((g,i)=>{const f=calm2?(i<cur?1:0):Math.max(0,Math.min(1,(line-pts[i].y)/(pts[i+1].y-pts[i].y)));g.style.strokeDashoffset=String(1-f)});
       nodes.forEach((n,i)=>n.classList.toggle("on",i<=cur));cards.forEach((c,i)=>c.classList.toggle("on",i<=cur));
