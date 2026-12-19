@@ -503,6 +503,44 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
 .menu .ic svg :is(.cols,.cart,.gro>*,.dt,.dot,.bow,.arr1,.arr2){transform-box:fill-box}
 .menu .ic svg :is(.cols,.cart,.gro>*){transform-origin:50% 100%}
 .menu .ic svg :is(.dt,.dot,.bow){transform-origin:50% 50%}
+
+/* Paycheck story (his idea, Dec 19): scroll down and the paycheck plays out stop by stop along a
+   snaking path; scroll up and it rewinds. The number at the top follows the path. */
+.storybtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 14px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.storybtn svg{color:var(--accent)}
+.story{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.story .sbar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.story .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;margin:0 auto}
+.story .slab{font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.story .snum{font:800 34px/1.05 var(--display);font-variant-numeric:tabular-nums;transition:color .25s}
+.story .snum.up{color:var(--accent)} .story .snum.down{color:var(--bad)}
+.story .sx{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;flex:none}
+.story .sprog{height:3px;border-radius:2px;background:var(--line);max-width:560px;margin:8px auto 0;overflow:hidden}
+.story .sprog i{display:block;height:100%;width:0;background:var(--accent)}
+.story .strack{position:relative;max-width:560px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.story .sintro{padding:28px 0 10px;color:var(--muted);font-size:15px;line-height:1.5;max-width:40ch}
+.story .sintro b{color:var(--fg)}
+.story svg.snake{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:0;width:84px;overflow:visible;pointer-events:none}
+.story .snake .base{fill:none;stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.story .snake .ink{fill:none;stroke-width:4;stroke-linecap:round}
+.story .snake .node{fill:var(--surface);stroke:var(--line);stroke-width:3;transition:fill .3s,stroke .3s}
+.story .snake .node.on{stroke:currentColor;fill:currentColor}
+.story .snake .coin{fill:var(--warn);stroke:var(--surface);stroke-width:2}
+.story .stop{position:absolute;left:104px;right:max(16px,env(safe-area-inset-right,0px));transform:translateY(-50%);
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;
+  opacity:.28;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.story .stop.on{opacity:1;box-shadow:0 6px 18px color-mix(in srgb,var(--fg) 8%,transparent)}
+.story .stop .sw{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story .stop .sa{font:800 16px var(--display);font-variant-numeric:tabular-nums;text-align:right}
+.story .stop .sa.in{color:var(--accent)} .story .stop .sa.out{color:var(--bad)} .story .stop .sa.side{color:var(--muted)}
+.story .stop .sd{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.story .stop .pb{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:5px;margin-left:6px;vertical-align:1px;
+  font:800 10.5px var(--body);color:var(--warn);background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.story .stop.big{padding:14px 14px}
+.story .stop.big .sw{font:800 18px var(--display);white-space:normal}
+.story .send{position:absolute;left:0;right:0;text-align:center;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion: reduce){.story .stop{transition:none}}
 </style>
 </head>
 <body>
@@ -562,7 +600,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   </div>
 
   <div data-view="spent" hidden>
-    <header class="top"><h1>Where it went</h1></header>
+    <header class="top" style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px"><h1>Where it went</h1><button class="storybtn" id="story-btn" aria-label="Play this paycheck as a story"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Story</button></header>
     <div class="mini" id="sp-mini"></div>
     <section class="card" id="sp-card">
       <div class="sphead"><label class="spsel"><select id="sp-mode" aria-label="Show"><option value="now">This paycheck</option><option value="pc">By paycheck</option><option value="month">Monthly budget</option></select></label><span class="note" id="sp-range"></span></div>
@@ -1523,6 +1561,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const now=Date.now(), B=w.bills||{};
     [...((B.now&&B.now.items)||[]),...((B.next&&B.next.items)||[])].filter(b=>!b.paid&&!b.move&&+day(b.due)<=now+3*864e5&&+day(b.due)>=now-2*864e5)
       .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),`Due ${fmt(b.due)} · ${cents(b.amount)}`+(b.card?" · on a card":"")+(b.est?" · estimate":""),()=>{location.hash="bills"}));
+    ((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(o.left==null?o.amount:o.left)>=0.5)
+      .forEach(o=>add("plus","var(--accent)",`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`,`${o.what} · send a request if you haven't`,()=>{location.hash="bills";$("owed").open=true}));
     (w.banks||[]).filter(b=>!b.ok).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer",null));
     return out}
   let noteList=[];
@@ -1773,6 +1813,86 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   addEventListener("touchend",()=>{y0=null},{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load()});
   setInterval(()=>{if(document.visibilityState==="visible")load()},300000);
+
+  // ---- Paycheck story (his idea, Dec 19). Same numbers as the ring (plan(w)), told in order:
+  // the paycheck lands, payday set-asides leave, then each charge (pending marked P) as it
+  // happened. Scrolling moves along the path; the number at the top is where the money stood.
+  function storyStops(w){
+    const m=plan(w), E=w.needs_env, S=[];
+    const isNeed=t=>E&&t.amount<0&&(catOf(t)==="Groceries"||catOf(t)==="Gas");
+    let val;
+    if(m.pc){S.push({k:"in",big:true,date:m.pc.date,what:"Paycheck lands",sub:"Deposited in Chase checking",amt:m.pc.amount});val=m.pc.amount;
+      keyed(m.head).forEach(p=>S.push({k:"aside",date:w.period_start,what:p.label,sub:p.grp==="Bills"?"Half of each monthly bill, set aside on payday":"Set aside on payday",amt:-p.v,c:p.c}));
+      val=m.pc.amount-m.head.reduce((s,p)=>s+p.v,0);
+      const gap=w.allowance-val;
+      if(Math.abs(gap)>=1)S.push({k:gap>0?"in":"aside",date:w.period_start,what:gap>0?"Added in":"Other set-asides",sub:gap>0?"Leftover and extras from before":"Taken out before spending",amt:gap});
+    }
+    S.push({k:"mark",big:true,date:w.period_start,what:"Spending money",sub:"What this paycheck gives you to spend",amt:null,set:w.allowance});
+    const list=w.charges.filter(t=>t.date>=w.period_start&&!(t.amount>0&&t.linked>=t.amount-0.005))
+      .slice().sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
+    list.forEach(t=>{
+      if(isNeed(t)){S.push({k:"env",date:t.date,what:t.merchant,sub:"From the groceries & gas money, not your spending money",amt:t.amount,p:t.pending,c:"var(--teal)"});return}
+      const v=own(t);if(Math.abs(v)<0.005)return;
+      const extra=[catOf(t)];if(t.back)extra.push(`${cents(t.back)} paid back`);if(t.tip)extra.push(`${cents(t.tip)} tip estimate`);
+      S.push({k:v>0?"out":"in",date:t.date,what:t.merchant,sub:extra.join(" · "),amt:-v,p:t.pending,c:catColor(catOf(t))});
+    });
+    if(E&&E.over>0.005)S.push({k:"out",date:w.today,what:"Over on groceries & gas",sub:"Going over comes out of spending money",amt:-E.over,c:"var(--warn)"});
+    if(E&&E.cashin>0.005)S.push({k:"in",date:w.today,what:"Groceries & gas leftover",sub:"Added back to spending money",amt:E.cashin,c:"var(--teal)"});
+    const owed=(w.owed&&w.owed.total)||0;
+    S.push({k:"end",big:true,date:w.today,what:"Left to spend",sub:owed>=0.5?`Plus ${cents(owed)} owed to you, on the way`:"Through today",amt:null});
+    // Where the money stands after each stop.
+    let run=m.pc?m.pc.amount:w.allowance;
+    S.forEach((s,i)=>{if(s.k==="mark")run=s.set;else if(s.k!=="env"&&s.k!=="end"&&!(i===0&&s.k==="in"&&m.pc))run+=s.amt||0;s.after=run});
+    return S;
+  }
+  let storyEl=null;
+  function openStory(w){
+    if(storyEl)storyEl.remove();
+    const S=storyStops(w), STEP=118, TOP=150, NS="http://www.w3.org/2000/svg", calm2=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root=el("div","story");root.setAttribute("role","dialog");root.setAttribute("aria-label","Paycheck story");
+    const bar=el("div","sbar"), row=el("div","srow"), left=el("div"), lab=el("div","slab","Your paycheck story"), num=el("div","snum",money(S[0].after));
+    const x=el("button","sx");x.setAttribute("aria-label","Close the story");x.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    const sub=el("div","slab",`${fmt(w.period_start)} to ${fmt(w.today)}`);sub.style.textTransform="none";sub.style.letterSpacing="0";sub.style.fontWeight="600";
+    left.append(lab,num,sub);row.append(left,x);const prog=el("div","sprog"),pi=el("i");prog.append(pi);bar.append(row,prog);
+    const track=el("div","strack"), intro=el("p","sintro");
+    intro.innerHTML="Scroll down to play your paycheck from payday to today. Scroll up to rewind. <b>P</b> means the charge is still pending; it already counts.";
+    const H=TOP+S.length*STEP+260;track.style.height=H+"px";track.append(intro);
+    const svg=document.createElementNS(NS,"svg");svg.setAttribute("class","snake");svg.setAttribute("height",H);svg.setAttribute("viewBox",`0 0 84 ${H}`);
+    const pts=S.map((s,i)=>({x:i%2?62:22,y:TOP+i*STEP}));
+    const segs=[], nodes=[];
+    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],d=`M${a.x} ${a.y}C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`;
+      const base=document.createElementNS(NS,"path");base.setAttribute("d",d);base.setAttribute("class","base");svg.append(base);
+      const ink=document.createElementNS(NS,"path");ink.setAttribute("d",d);ink.setAttribute("class","ink");ink.setAttribute("pathLength","1");
+      ink.style.strokeDasharray="1 1";ink.style.strokeDashoffset="1";const nk=S[i+1].k;ink.style.stroke=nk==="out"?"var(--bad)":nk==="env"?"var(--teal)":nk==="aside"?"var(--tent)":"var(--accent)";
+      svg.append(ink);segs.push(ink)}
+    S.forEach((s,i)=>{const c=document.createElementNS(NS,"circle");c.setAttribute("cx",pts[i].x);c.setAttribute("cy",pts[i].y);c.setAttribute("r",s.big?9:6.5);
+      c.setAttribute("class","node");c.style.color=s.k==="out"?"var(--bad)":s.k==="env"?"var(--teal)":s.k==="aside"?"var(--tent)":"var(--accent)";svg.append(c);nodes.push(c)});
+    const coin=document.createElementNS(NS,"circle");coin.setAttribute("r","7");coin.setAttribute("class","coin");svg.append(coin);
+    track.append(svg);
+    const cards=S.map((s,i)=>{const c=el("div","stop"+(s.big?" big":""));c.style.top=pts[i].y+"px";
+      const w1=el("div","sw",s.what);if(s.p){const b=el("span","pb","P");b.title="Pending";b.setAttribute("aria-label","pending");w1.append(b)}
+      const amt=s.k==="end"?money(s.after):s.k==="mark"?money(s.set):(s.amt>0?"+":"−")+cents(Math.abs(s.amt));
+      const a=el("div","sa "+(s.k==="end"||s.k==="mark"?"":s.k==="env"?"side":s.amt>0?"in":"out"),amt);
+      c.append(w1,a,el("div","sd",`${fmt(s.date)} · ${s.sub}`));track.append(c);return c});
+    const fin=el("div","send","That's your paycheck so far. New charges join the story as they come in.");fin.style.top=(TOP+S.length*STEP+40)+"px";track.append(fin);
+    root.append(bar,track);document.body.append(root);storyEl=root;document.documentElement.style.overflow="hidden";
+    let shown=-1;
+    const tick=()=>{
+      const line=root.scrollTop+root.clientHeight*.55-bar.offsetHeight*.4;
+      let cur=0;pts.forEach((p,i)=>{if(p.y<=line)cur=i});
+      segs.forEach((g,i)=>{const f=calm2?(i<cur?1:0):Math.max(0,Math.min(1,(line-pts[i].y)/(pts[i+1].y-pts[i].y)));g.style.strokeDashoffset=String(1-f)});
+      nodes.forEach((n,i)=>n.classList.toggle("on",i<=cur));cards.forEach((c,i)=>c.classList.toggle("on",i<=cur));
+      const g=segs[Math.min(cur,segs.length-1)];
+      if(g){const f=1-parseFloat(g.style.strokeDashoffset||"1"),L=g.getTotalLength(),pt=g.getPointAtLength(cur>=segs.length?L:L*f);coin.setAttribute("cx",pt.x);coin.setAttribute("cy",pt.y)}
+      pi.style.width=(cur/(S.length-1)*100)+"%";
+      if(cur!==shown){const before=shown<0?S[0].after:S[shown].after, now=S[cur].after;num.textContent=money(now);
+        num.classList.remove("up","down");if(shown>=0&&Math.abs(now-before)>=0.5){void num.offsetWidth;num.classList.add(now>before?"up":"down")}
+        lab.textContent=S[cur].k==="end"?"Left to spend":S[cur].k==="mark"||cur>=S.findIndex(s=>s.k==="mark")?"Spending money":"Your paycheck";shown=cur}};
+    root.addEventListener("scroll",()=>requestAnimationFrame(tick),{passive:true});
+    const close=()=>{root.remove();storyEl=null;document.documentElement.style.overflow=""};
+    x.onclick=close;root.addEventListener("keydown",e=>{if(e.key==="Escape")close()});x.focus({preventScroll:true});tick();
+  }
+  $("story-btn").onclick=()=>{if(last)openStory(last)};
   load();
 })();
 </script>
