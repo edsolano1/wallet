@@ -41,17 +41,11 @@ READERS = ("toast", "square", "clover")  # card readers whose logo stands in for
 
 def _pictures(tx: dict) -> tuple[str, str]:
     """The merchant's logo (or the merchant counterparty's) and the category icon, '' when Plaid has none."""
-    logo = tx.get("logo_url") or ""
-    # A restaurant paid through Toast or Square gets the card reader's logo, not its own: drop that.
-    readers = {c.get("logo_url") for c in tx.get("counterparties") or []
-               if "payment_processor" in str(c.get("type") or "")}
-    if logo in readers or any(f"/{r}_" in logo for r in READERS):
-        logo = ""
-    if not logo:
-        for c in tx.get("counterparties") or []:
-            if c.get("logo_url") and not any(k in str(c.get("type") or "") for k in ("financial_institution", "payment_processor")):
-                logo = c["logo_url"]
-                break
+    # A restaurant paid through Toast or Square gets the card reader's logo, not its own: skip those.
+    skip = ("financial_institution", "payment_processor")
+    readers = {c.get("logo_url") for c in tx.get("counterparties") or [] if any(k in str(c.get("type") or "") for k in skip)}
+    picks = [tx.get("logo_url")] + [c.get("logo_url") for c in tx.get("counterparties") or []]
+    logo = next((u for u in picks if u and u not in readers and not any(f"/{r}_" in u for r in READERS)), "")
     return logo, tx.get("personal_finance_category_icon_url") or ""
 
 
