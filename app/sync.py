@@ -36,9 +36,17 @@ def _account_map(conn) -> dict[str, tuple[int, str]]:
     }
 
 
+READERS = ("toast", "square", "clover")  # card readers whose logo stands in for the restaurant's
+
+
 def _pictures(tx: dict) -> tuple[str, str]:
     """The merchant's logo (or the merchant counterparty's) and the category icon, '' when Plaid has none."""
     logo = tx.get("logo_url") or ""
+    # A restaurant paid through Toast or Square gets the card reader's logo, not its own: drop that.
+    readers = {c.get("logo_url") for c in tx.get("counterparties") or []
+               if "payment_processor" in str(c.get("type") or "")}
+    if logo in readers or any(f"/{r}_" in logo for r in READERS):
+        logo = ""
     if not logo:
         for c in tx.get("counterparties") or []:
             if c.get("logo_url") and not any(k in str(c.get("type") or "") for k in ("financial_institution", "payment_processor")):
@@ -242,6 +250,9 @@ def backfill_logos(days: int = 60) -> int:
     from datetime import date, timedelta
     with db.connect() as conn:
         since = (date.today() - timedelta(days=days)).isoformat()
+        # Card-reader logos stored before readers were filtered out get asked again (once: then they're '').
+        for r in READERS:
+            conn.execute("UPDATE transactions SET logo_url = NULL WHERE logo_url LIKE ? AND date >= ?", (f"%/{r}_%", since))
         if not conn.execute("SELECT 1 FROM transactions WHERE logo_url IS NULL AND date >= ? LIMIT 1",
                             (since,)).fetchone():
             return 0
