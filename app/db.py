@@ -161,6 +161,10 @@ _LATER_COLUMNS = {
         # The time of the purchase in UTC, when the bank gives one (many don't). Orders
         # same-day charges; without it they fall back to when the sync first saw them.
         "authorized_at": "TEXT",
+        # The merchant's logo and Plaid's category icon, for the paycheck story.
+        # '' means Plaid had none; NULL means not asked yet (backfill_logos fills those).
+        "logo_url": "TEXT",
+        "cat_icon": "TEXT",
     },
     "answers": {"note": "TEXT", "share": "REAL", "note_done": "INTEGER NOT NULL DEFAULT 0", "reply": "TEXT"},
 }

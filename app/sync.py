@@ -36,6 +36,17 @@ def _account_map(conn) -> dict[str, tuple[int, str]]:
     }
 
 
+def _pictures(tx: dict) -> tuple[str, str]:
+    """The merchant's logo (or the merchant counterparty's) and the category icon, '' when Plaid has none."""
+    logo = tx.get("logo_url") or ""
+    if not logo:
+        for c in tx.get("counterparties") or []:
+            if c.get("logo_url") and not any(k in str(c.get("type") or "") for k in ("financial_institution", "payment_processor")):
+                logo = c["logo_url"]
+                break
+    return logo, tx.get("personal_finance_category_icon_url") or ""
+
+
 def _store(conn, tx: dict, accounts: dict) -> bool:
     entry = accounts.get(tx.get("account_id"))
     if entry is None:
@@ -70,12 +81,13 @@ def _store(conn, tx: dict, accounts: dict) -> bool:
             )
 
     pfc = tx.get("personal_finance_category") or {}
+    logo, icon = _pictures(tx)
     stamp = _utc(tx.get("authorized_datetime") or tx.get("datetime"))
     conn.execute(
         "INSERT INTO transactions (plaid_transaction_id, account_id, amount, date,"
         " merchant_name, name, pending, pending_transaction_id, category_id,"
-        " pfc_primary, pfc_detailed, authorized_date, authorized_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        " pfc_primary, pfc_detailed, authorized_date, authorized_at, logo_url, cat_icon)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         " ON CONFLICT(plaid_transaction_id) DO UPDATE SET"
         "   amount = excluded.amount,"
         "   date = excluded.date,"
@@ -87,6 +99,8 @@ def _store(conn, tx: dict, accounts: dict) -> bool:
         "   pfc_detailed = excluded.pfc_detailed,"
         "   authorized_date = COALESCE(excluded.authorized_date, transactions.authorized_date),"
         "   authorized_at = COALESCE(excluded.authorized_at, transactions.authorized_at),"
+        "   logo_url = COALESCE(NULLIF(excluded.logo_url, ''), transactions.logo_url, ''),"
+        "   cat_icon = COALESCE(NULLIF(excluded.cat_icon, ''), transactions.cat_icon, ''),"
         "   updated_at = datetime('now')",
         (
             tx["transaction_id"],
@@ -102,6 +116,8 @@ def _store(conn, tx: dict, accounts: dict) -> bool:
             pfc.get("detailed"),
             str(tx.get("authorized_date") or tx["date"]),
             stamp,
+            logo,
+            icon,
         ),
     )
     if carried_seen:  # keeps the same-day order he made the purchases in
@@ -217,6 +233,32 @@ def backfill_purchase_dates(days: int = 60) -> int:
                     (str(tx.get("authorized_date") or tx["date"]), tx["transaction_id"])).rowcount
         # Anything Plaid no longer returns keeps its posted date, so this never runs twice.
         conn.execute("UPDATE transactions SET authorized_date = date WHERE authorized_date IS NULL")
+        conn.commit()
+        return fixed
+
+
+def backfill_logos(days: int = 60) -> int:
+    """Rows stored before logos were kept get them once from /transactions/get."""
+    from datetime import date, timedelta
+    with db.connect() as conn:
+        since = (date.today() - timedelta(days=days)).isoformat()
+        if not conn.execute("SELECT 1 FROM transactions WHERE logo_url IS NULL AND date >= ? LIMIT 1",
+                            (since,)).fetchone():
+            return 0
+        fixed = 0
+        for item in conn.execute("SELECT access_token FROM items WHERE status = 'healthy'").fetchall():
+            try:
+                txs = plaid_client.get_transactions(item["access_token"], date.today() - timedelta(days=days), date.today())
+            except Exception:
+                continue
+            for tx in txs:
+                logo, icon = _pictures(tx)
+                fixed += conn.execute(
+                    "UPDATE transactions SET logo_url = ?, cat_icon = ? WHERE plaid_transaction_id = ? AND logo_url IS NULL",
+                    (logo, icon, tx["transaction_id"])).rowcount
+        # Whatever Plaid no longer returns goes without, so this never runs twice.
+        conn.execute("UPDATE transactions SET logo_url = '' WHERE logo_url IS NULL")
+        conn.execute("UPDATE transactions SET cat_icon = '' WHERE cat_icon IS NULL")
         conn.commit()
         return fixed
 

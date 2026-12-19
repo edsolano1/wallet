@@ -177,6 +177,8 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
                 b = back.setdefault(r["pid"], {"paid": 0.0, "due": 0.0})
                 b["paid"] += (a["amount"] - due) * part
                 b["due"] += due * part
+                if due:
+                    b["who"] = a.get("who") or ""
     return ({"total": round(sum(i["left"] for i in items), 2), "items": items} if items else None), paid_for, back, linked
 
 
@@ -429,6 +431,9 @@ def snapshot(conn, today: date) -> dict:
         "back": round(back.get(r["pid"], {}).get("paid", 0.0), 2),
         "back_due": round(back.get(r["pid"], {}).get("due", 0.0), 2),
         "linked": round(linked.get(r["pid"], 0.0), 2),  # on a Zelle back: the part shown on its charge
+        "back_who": back.get(r["pid"], {}).get("who"),  # who still owes on it, for the story
+        "logo": r.get("logo") or None,  # the merchant's logo from Plaid, for the story
+        "icon": r.get("cat_icon") or None,  # Plaid's category icon when there's no logo
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
     } for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
 
@@ -542,6 +547,7 @@ def run() -> None:
     db.migrate()
     out = sync.sync_all(live=os.environ.get("LIVE") == "1")
     sync.backfill_purchase_dates()
+    sync.backfill_logos()
     out["transfers"] = transfers.run()
     print(json.dumps({k: v for k, v in out.items() if k != "transfers"}))  # counts only, no money
     with db.connect() as conn:
