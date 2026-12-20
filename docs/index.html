@@ -583,6 +583,20 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   font:800 10.5px var(--body);color:var(--warn);background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
 .story .stop.big{padding:14px 14px}
 .story .stop.big .sw{font:800 18px var(--display);white-space:normal}
+.story .snwrap{display:flex;align-items:baseline;gap:10px;min-width:0}
+.story .sdelta{font:800 19px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none}
+.story .sdelta.in{color:var(--accent)} .story .sdelta.out{color:var(--bad)}
+.story .sdelta.in.go{animation:sdup 1.6s cubic-bezier(.2,.8,.2,1)} .story .sdelta.out.go{animation:sddn 1.6s cubic-bezier(.2,.8,.2,1)}
+@keyframes sdup{0%{opacity:0;transform:translateY(12px) scale(.7)}14%{opacity:1;transform:translateY(0) scale(1.18)}28%{transform:scale(1)}72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes sddn{0%{opacity:0;transform:translateY(-12px) scale(.7)}14%{opacity:1;transform:translateY(0) scale(1.18)}28%{transform:scale(1)}72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(14px)}}
+.story .snum.bump{animation:sbump .45s ease-out}
+@keyframes sbump{40%{transform:scale(1.06)}}
+.story .snum{transform-origin:left center;display:inline-block}
+.story .stop .sa.pop{animation:spop .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes spop{0%{transform:scale(.6);opacity:.3}45%{transform:scale(1.28);opacity:1}100%{transform:scale(1)}}
+.story .snake .node.hit{animation:shit .6s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes shit{40%{transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.story .sdelta.go,.story .snum.bump,.story .stop .sa.pop,.story .snake .node.hit{animation:none}}
 .story .send{position:absolute;left:0;right:0;text-align:center;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){.story .stop{transition:none}}
 .spbody{display:grid;gap:10px}.spleft,.spright{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -2051,7 +2065,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const bar=el("div","sbar"), row=el("div","srow"), left=el("div"), lab=el("div","slab","Your balance"), num=el("div","snum",money(S[0].after));
     const x=el("button","sx");x.setAttribute("aria-label","Close the story");x.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     const sub=el("div","slab",S.span);sub.style.textTransform="none";sub.style.letterSpacing="0";sub.style.fontWeight="600";
-    left.append(lab,num,sub);row.append(left,x);const prog=el("div","sprog"),pi=el("i");prog.append(pi);bar.append(row,prog);
+    const delta=el("div","sdelta"),nw=el("div","snwrap");delta.setAttribute("aria-hidden","true");nw.append(num,delta);left.append(lab,nw,sub);row.append(left,x);const prog=el("div","sprog"),pi=el("i");prog.append(pi);bar.append(row,prog);
     const track=el("div","strack"), intro=el("p","sintro");
     intro.innerHTML="Scroll down to play your paycheck, up to rewind. <b>Tap any stop</b> to see what's in it. <b>P</b> means still pending (it already counts). A dashed stop is money owed to you that hasn't come in yet.";
     const H=TOP+(S.length-1)*STEP+Math.max(innerHeight,600);track.style.height=H+"px";track.append(intro);
@@ -2105,7 +2119,14 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       track.append(c);return c});
     const fin=el("div","send","That's your paycheck so far. New charges join the story as they come in.");fin.style.top=(TOP+(S.length-1)*STEP+70)+"px";track.append(fin);
     root.append(bar,track,back,sheet);document.body.append(root);storyEl=root;document.documentElement.style.overflow="hidden";
-    let shown=-1;
+    let shown=-1, val=S[0].after, raf=0;
+    // The balance counts up or down to its new value, like a ticker.
+    const countTo=to=>{cancelAnimationFrame(raf);const from=val,d=to-from;
+      if(calm2||Math.abs(d)<0.5){val=to;num.textContent=money(to);return}
+      const dur=Math.max(550,Math.min(1300,380+Math.sqrt(Math.abs(d))*18)),t0=performance.now();
+      const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);val=from+d*e;num.textContent=money(k<1?val:to);if(k<1)raf=requestAnimationFrame(step);else val=to};
+      raf=requestAnimationFrame(step)};
+    const replay=(n,c)=>{n.classList.remove(c);void n.offsetWidth;n.classList.add(c)};
     const mk=S.findIndex(s=>s.k==="mark");
     const tick=()=>{
       const line=root.scrollTop+TOP+1;
@@ -2115,8 +2136,11 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const g=segs[Math.min(cur,segs.length-1)];
       if(g){const f=1-parseFloat(g.style.strokeDashoffset||"1"),L=g.getTotalLength(),pt=g.getPointAtLength(cur>=segs.length?L:L*f);coin.setAttribute("cx",pt.x);coin.setAttribute("cy",pt.y)}
       pi.style.width=(cur/(S.length-1)*100)+"%";
-      if(cur!==shown){const before=shown<0?S[0].after:S[shown].after, now=S[cur].after;num.textContent=money(now);
+      if(cur!==shown){const before=shown<0?S[0].after:S[shown].after, now=S[cur].after;countTo(now);
         num.classList.remove("up","down");if(shown>=0&&Math.abs(now-before)>=0.5){void num.offsetWidth;num.classList.add(now>before?"up":"down")}
+        if(shown>=0&&cur>shown){
+          if(Math.abs(now-before)>=0.5){delta.textContent=(now>before?"+":"−")+cents(now-before);delta.className="sdelta "+(now>before?"in":"out");replay(delta,"go");replay(num,"bump")}
+          for(let i=shown+1;i<=cur;i++){const a=cards[i].querySelector(".sa");if(a)replay(a,"pop");replay(nodes[i],"hit")}}
         lab.textContent=S[cur].k==="end"?"Left to spend":cur>=mk?"Spending money":"Your balance";shown=cur}};
     root.addEventListener("scroll",()=>requestAnimationFrame(tick),{passive:true});
     const close=()=>{root.remove();storyEl=null;document.documentElement.style.overflow=""};
