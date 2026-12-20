@@ -611,6 +611,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   [data-view=charges],[data-view=needs],[data-view=fund],[data-view=details]{max-width:760px;width:100%;margin:0 auto}
   /* Where it went: the ring and its key on the left, the charges on the right. */
   [data-view=spent]{max-width:1000px;width:100%;margin:0 auto}
+  body:has([data-view=charges]:not([hidden]),[data-view=needs]:not([hidden]),[data-view=fund]:not([hidden]),[data-view=details]:not([hidden])) #appbar .in{max-width:760px}
+  body:has([data-view=spent]:not([hidden])) #appbar .in{max-width:1000px}
   #sp-card .spbody{grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
   #sp-card .spleft{position:sticky;top:72px}
 }
