@@ -585,6 +585,35 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
 .story .stop.big .sw{font:800 18px var(--display);white-space:normal}
 .story .send{position:absolute;left:0;right:0;text-align:center;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){.story .stop{transition:none}}
+.spbody{display:grid;gap:10px}.spleft,.spright{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* Tablet and desktop (his ask, Dec 20). Phones keep the one column; wider screens get room to breathe. */
+@media (min-width:720px){
+  body{padding-top:28px}
+  .wrap,#appbar .in{max-width:680px}
+  .menu button{min-height:112px}
+}
+@media (min-width:1080px){
+  body{padding-top:36px;padding-bottom:56px}
+  .wrap,#appbar .in{max-width:1180px}
+  /* Home: the big number on the left, the sections beside it. */
+  #home:not([hidden]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"hero menu" "freed menu" "msg menu" "meta meta";gap:20px 24px;align-items:start}
+  #home .hero{grid-area:hero;padding:28px 28px 24px}
+  #home .freed{grid-area:freed;margin:0} #home .msg{grid-area:msg} #home .menu{grid-area:menu} #home .meta{grid-area:meta}
+  #home .freed[hidden],#home .msg[hidden]{display:none}
+  .menu{gap:14px}
+  /* Screens with several cards lay them side by side; the title and notes run across the top. */
+  [data-view=calendar]:not([hidden]),[data-view=bills]:not([hidden]),[data-view=accounts]:not([hidden]),[data-view=business]:not([hidden]){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 24px;align-items:start}
+  [data-view]:not(#home)>.top,[data-view]:not(#home)>.note,[data-view]:not(#home)>.mini{grid-column:1/-1}
+  [data-view=calendar] #cal-card{grid-row:span 2}
+  [data-view=accounts] #acct-card{grid-row:span 1}
+  /* One-card screens stay a comfortable reading width instead of stretching. */
+  [data-view=charges],[data-view=needs],[data-view=fund],[data-view=details]{max-width:760px;width:100%;margin:0 auto}
+  /* Where it went: the ring and its key on the left, the charges on the right. */
+  [data-view=spent]{max-width:1000px;width:100%;margin:0 auto}
+  #sp-card .spbody{grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
+  #sp-card .spleft{position:sticky;top:72px}
+}
 </style>
 </head>
 <body>
@@ -649,10 +678,13 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     <section class="card" id="sp-card">
       <div class="sphead"><label class="spsel"><select id="sp-mode" aria-label="Show"><option value="now">This paycheck</option><option value="pc">By paycheck</option><option value="month">Monthly budget</option></select></label><span class="note" id="sp-range"></span></div>
       <div class="months" id="sp-tabs" role="tablist" hidden></div>
+      <div class="spbody"><div class="spleft">
       <div class="ringwrap"><svg id="sp-ring" viewBox="0 0 120 120" width="230" height="230" aria-hidden="true"></svg></div>
       <div class="legend" id="sp-cats"></div>
+      </div><div class="spright">
       <div class="list" id="sp-back"></div>
       <div class="list" id="sp-list"></div>
+      </div></div>
     </section>
     <p class="note" id="sp-foot"></p>
   </div>
