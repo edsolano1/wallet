@@ -82,7 +82,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .nt:disabled{cursor:default}.nt:disabled::after{visibility:hidden}
 .nt:active:not(:disabled){opacity:.6}
 #pull.spin svg,#acct-pull.spin svg{animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spin{to{transform:rotate(-360deg)}}
 .paybar{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .track{position:relative;height:14px;border-radius:999px;background:var(--line)}
 .track .fill{position:absolute;inset:0;border-radius:999px;overflow:hidden}
@@ -416,6 +416,8 @@ button:active:not(:disabled),.freed:active{transform:scale(.96)}
 }
 /* Upcoming bills (Nov 29): one line per bill, and each pay cycle folds up to its total. */
 .row.bl{grid-template-columns:46px minmax(0,1fr) auto;align-items:baseline;gap:0 8px;padding:7px 0}
+.row.flash{animation:rowflash 1.8s ease-out;border-radius:8px}
+@keyframes rowflash{0%,35%{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
 .row.bl .dt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .row.bl .m{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
 .row.bl .m .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -826,7 +828,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // The key lives only in the link's #fragment (never sent to the server) and on this device.
   let key=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1];
   try{ if(key) localStorage.setItem("wallet.k",key); else key=localStorage.getItem("wallet.k"); }catch(e){}
-  if(location.hash) history.replaceState(null,"",location.pathname);
+  if(key&&/k=/.test(location.hash)) history.replaceState(null,"",location.pathname);
 
   const msg=t=>{const am=$("acct-msg");if(am){am.textContent=t;am.hidden=!t}const m=$("msg");m.textContent=t;m.hidden=!t;m.classList.toggle("info",!/Couldn|doesn't match|needs its key/.test(t))};
   const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
@@ -840,7 +842,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const k=await crypto.subtle.importKey("raw",b64(key),"AES-GCM",false,["decrypt"]);
       const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:blob.slice(0,12)},k,blob.slice(12));
       const w=JSON.parse(new TextDecoder().decode(plain));render(w);msg("");
-      autoPull(w);
+      autoPull(w);takeGo();
     }catch(e){msg(e.name==="OperationError"?"The key doesn't match. Open the page from the Tracker app.":"Couldn't load the numbers. Tap Refresh to try again.")}
     finally{$("big").classList.remove("skel")}
   }
@@ -1654,11 +1656,33 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start)add("warn","var(--warn)",`Last paycheck went ${money(-w.rolled_over)} over`,"It comes out of this one",()=>overspendPop(w,true));
     const now=Date.now(), B=w.bills||{};
     [...((B.now&&B.now.items)||[]),...((B.next&&B.next.items)||[])].filter(b=>!b.paid&&!b.move&&+day(b.due)<=now+3*864e5&&+day(b.due)>=now-2*864e5)
-      .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),`Due ${fmt(b.due)} · ${cents(b.amount)}`+(b.card?" · on a card":"")+(b.est?" · estimate":""),()=>{location.hash="bills"}));
+      .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),`Due ${fmt(b.due)} · ${cents(b.amount)}`+(b.card?" · on a card":"")+(b.est?" · estimate":""),()=>goTo("bills",()=>flashRow("bills",b.what))));
     ((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(o.left==null?o.amount:o.left)>=0.5)
-      .forEach(o=>add("plus","var(--accent)",`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`,`${o.what} · send a request if you haven't`,()=>{location.hash="bills";$("owed").open=true}));
+      .forEach(o=>add("plus","var(--accent)",o.who?`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`:`${cents(o.left==null?o.amount:o.left)} owed to you`,`${o.what} · send a request if you haven't`,showOwed));
     (w.banks||[]).filter(b=>!b.ok).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer",null));
     return out}
+  // Taking him to the thing a notification is about (from the bell, or a Tracker phone alert):
+  // open the screen, then point at the row.
+  function goTo(view,then){if(viewOf()===view){then&&then();return}location.hash=view;if(then)setTimeout(then,calm?60:450)}
+  function flashRow(view,text){const V=document.querySelector(`[data-view="${view}"]`);if(!V)return;
+    const r=[...V.querySelectorAll(".row")].find(x=>{const n=x.querySelector(".nm,.m");return n&&n.textContent.trim()===text})||[...V.querySelectorAll(".row")].find(x=>x.textContent.includes(text));
+    if(!r)return;const f=r.closest(".fold.shut");if(f){const h=f.querySelector(".foldhead");h&&h.click()}
+    setTimeout(()=>{r.scrollIntoView({block:"center",behavior:calm?"auto":"smooth"});r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash")},f?280:0)}
+  function showOwed(){goTo("spent",()=>{const it=document.querySelector('[data-view="spent"] [data-key="owed"]');if(!it)return;
+    it.scrollIntoView({block:"center"});const r=it.getBoundingClientRect();
+    it.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))})}
+  let pendingGo=null;
+  window.walletGo=t=>{if(!last){pendingGo=t;return}
+    document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
+    if(t==="ask"){snoozed=false;manual=false;ask(last)}
+    else if(t==="moves")showMoves(last,true);
+    else if(t==="bell")$("bell").click();
+    else if(t==="owed")showOwed();
+    else if(/^(charges|bills|spent|accounts|needs|calendar|fund|business|details)$/.test(t))goTo(t);
+    else if(viewOf())location.hash=""};
+  // A phone alert he tapped in the Tracker app leaves where to go with the app.
+  function takeGo(){let t=pendingGo;pendingGo=null;try{if(!t&&window.App&&App.takeGo)t=App.takeGo()}catch(e){}if(t)setTimeout(()=>walletGo(t),0)}
+
   let noteList=[];
   function drawBell(w){noteList=notes(w);const n=$("bell-n");n.hidden=!noteList.length;n.textContent=noteList.length;
     $("bell").setAttribute("aria-label",noteList.length?`Notifications, ${noteList.length} waiting`:"Notifications")}
