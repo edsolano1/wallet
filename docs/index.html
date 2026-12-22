@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#F2F4F1">
 <title>Wallet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wght@400..700&display=swap">
 <style>
 :root{
   --bg:#F2F4F1; --surface:#FFFFFF; --line:#DCE2DD; --fg:#15201A; --muted:#5D6A62;
-  --accent:#1F6E48; --accent-soft:#E2EFE7; --warn:#A86A12; --warn-soft:#F7EBD6; --bad:#B3261E; --bad-soft:#F8E1DF; --tent:#3E6FD8; --tent-soft:#E1E9FA; --purple:#7A4FC9; --pink:#C2387A; --teal:#127A86; --slate:#5B6B8C;
+  --accent:#1F6E48; --accent-soft:#E2EFE7; --warn:#8A560C; --warn-soft:#F7EBD6; --bad:#B3261E; --bad-soft:#F8E1DF; --tent:#3E6FD8; --tent-soft:#E1E9FA; --purple:#7A4FC9; --pink:#C2387A; --teal:#127A86; --slate:#5B6B8C;
   --display:"Archivo","Helvetica Neue",Arial,sans-serif;
   --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
@@ -66,11 +66,41 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .fundrow span{font-size:13px;color:var(--muted)}
 #ring text{font-family:var(--display);font-weight:800;fill:var(--fg)}
 .tools{position:absolute;top:12px;right:12px;display:flex;gap:8px}
-#pull,#bell,#acct-pull{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);-webkit-tap-highlight-color:transparent;display:grid;place-items:center;cursor:pointer}
+#pull,#bell,#acct-pull{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);-webkit-tap-highlight-color:transparent;display:grid;place-items:center;cursor:pointer}
 #pull:active,#bell:active,#acct-pull:active{background:var(--bg)}
 #pull.spin,#acct-pull.spin{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
 #bell-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px var(--body);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
-#home .hero>.eyebrow{padding-right:96px}
+#home .hero>.eyebrow{padding-right:104px}
+.menu b.neg{color:var(--bad)}
+.togo{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.age{align-self:flex-start;font:600 12px var(--body);padding:4px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+/* Can checking pay the cards and bills? (his ask, Dec 22) */
+.cover{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;justify-content:center;margin-top:6px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:14px;line-height:1.35;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cover b{font-weight:700}
+.cover.bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--bad-soft)}.cover.bad b{color:var(--bad)}
+.cover.ok{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.cover:active{opacity:.7}
+/* Charges: search, filters, and one charge's details. */
+.find{width:100%;min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:16px}
+.find:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 14px var(--body);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.row.ch{grid-template-columns:38px minmax(0,1fr) auto;gap:1px 12px;align-items:center}
+.row.ch .cp{grid-row:1/3;width:38px;height:38px;border-radius:11px;overflow:hidden;display:grid;place-items:center;color:#fff;background:#fff;border:1px solid var(--line)}
+.row.ch .cp img,.chhead .cp img{width:100%;height:100%;object-fit:cover;display:block}.cp svg{width:20px;height:20px}
+.row.ch .d{grid-column:2/-1}
+.chhead{display:flex;align-items:center;gap:12px}
+.chhead .cp{flex:none;width:48px;height:48px;border-radius:14px;overflow:hidden;display:grid;place-items:center;color:#fff;background:#fff;border:1px solid var(--line)}
+.chhead .q{min-width:0;overflow-wrap:anywhere}
+.chamt{font:800 34px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.facts{display:flex;flex-direction:column}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.facts div:first-child{border-top:0}.facts span{color:var(--muted);flex:none}.facts b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.more-btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--fg);font:600 14px var(--body);cursor:pointer;margin-top:8px}
+/* Pulling down shows how far there is to go; letting go past the end is what starts it. */
+#ptr{position:fixed;left:50%;top:0;z-index:15;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;place-items:center;color:var(--muted);transform:translateY(-60px)}
+#ptr.go{color:#fff;background:var(--accent);border-color:var(--accent)}
 /* Notifications (his ask, Nov 28): what's waiting on him, one tap from each. */
 .ntlist{display:flex;flex-direction:column}
 .nt{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -78,7 +108,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .nt .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
 .nt b{display:block;font-weight:700;font-size:15px;line-height:1.25}
 .nt small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.nt::after{content:"";width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;margin-right:3px}
+.nt::after{content:"";width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.9;margin-right:3px}
 .nt:disabled{cursor:default}.nt:disabled::after{visibility:hidden}
 .nt:active:not(:disabled){opacity:.6}
 #pull.spin svg,#acct-pull.spin svg{animation:spin .9s linear infinite}
@@ -205,11 +235,11 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .cday .dots{display:flex;gap:3px;margin-top:1px}
 .cday .dots i{width:5px;height:5px;border-radius:50%}
 .cday.cur{background:var(--accent-soft)}
-.cday.past .amt,.cday.past .dots{opacity:.6}
+.cday.past .amt.in,.cday.past .amt.out{color:var(--muted)}.cday.past .dots{opacity:.7}
 .cday.past .n{color:var(--muted)}
-.cday.out{opacity:.3}
+.cday.out{opacity:.6}
 .cday.today .n{background:var(--fg);color:var(--surface)}
-.cday.pay .n{color:var(--accent);font-weight:800}
+.cday.pay .n{color:var(--accent);font-weight:700}
 .cday.today.pay .n{background:var(--accent);color:var(--surface)}
 .cday.sel{box-shadow:inset 0 0 0 2px var(--fg)}
 .cday:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -335,6 +365,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .row.sum{border-top:1px solid var(--fg)}
 .need.tap{cursor:pointer}
 .row.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.row.tap:focus-visible,.need.tap:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .row.sum .m,.row.sum .a{font-weight:700}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .menu button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:104px;padding:14px 12px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--fg);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
@@ -348,10 +379,8 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .menu .span3 .ic{margin-bottom:0}
 .menu .span3 b{margin:0 0 0 auto;font-size:15px}
 .menu #t-move-tile .ic{--c:var(--warn)}
-.menu #t-move-tile{border-color:var(--warn);animation:glow 2.4s ease-in-out infinite}
+.menu #t-move-tile{border-color:var(--warn);}
 .menu #t-move-tile b{color:var(--warn)}
-@keyframes glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 0%,transparent)}50%{box-shadow:0 0 18px 2px color-mix(in srgb,var(--warn) 45%,transparent)}}
-@media (prefers-reduced-motion:reduce){.menu #t-move-tile{animation:none}}
 .menu .needs2{display:flex;flex-direction:column;gap:3px;margin-left:auto;min-width:0}
 .menu .needs2 span{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .menu .needs2 span.over b{color:var(--bad)}
@@ -406,12 +435,10 @@ button:active:not(:disabled),.freed:active{transform:scale(.96)}
 @keyframes toastin{from{transform:translate(-50%,28px) scale(.9);opacity:0}}
 .owed[open] .list>*,.owed[open] .note{animation:rise .4s var(--glide) both}
 .big{transition:color .4s}
-.menu #t-move-tile .ic svg{animation:nudge 2.4s ease-in-out infinite}
-@keyframes nudge{0%,60%,100%{transform:none}70%{transform:translateX(3px)}80%{transform:translateX(-2px)}}
 #pull svg{transition:transform .3s var(--spring)} #pull:active svg{transform:rotate(-40deg)}
 @media (prefers-reduced-motion:reduce){
   ::view-transition-old(root),::view-transition-new(root){animation:none}
-  .rise,.skel,.cday.sel.pick,.cday.today .n,.sheet,.sheet .card,.sheet .card>*,.toast,.owed[open] .list>*,.owed[open] .note,.menu #t-move-tile .ic svg{animation:none}
+  .rise,.skel,.cday.sel.pick,.cday.today .n,.sheet,.sheet .card,.sheet .card>*,.toast,.owed[open] .list>*,.owed[open] .note{animation:none}
   button,.tile,.menu button,.arow,.cday,.paybar,.freed{transition:none}
 }
 /* Upcoming bills (Nov 29): one line per bill, and each pay cycle folds up to its total. */
@@ -468,7 +495,7 @@ h1,.sheet .q{text-wrap:balance}
 [data-view]:not(#home){padding-top:calc(38px + env(safe-area-inset-top,0px))}
 /* Home menu: every item says it opens something, and groceries & gas gets room for its two bars. */
 .menu button{position:relative}
-.menu button::after,.hub button::after{content:"";flex:none;width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;border-radius:1px}
+.menu button::after,.hub button::after{content:"";flex:none;width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.9;border-radius:1px}
 .menu button:not(.span3)::after,.hub button::after{position:absolute;top:20px;right:16px}
 .menu .span3 .lb{margin-right:auto}
 .menu .span3 b{margin:0}
@@ -531,7 +558,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
 .story .snake .coin{fill:var(--warn);stroke:var(--surface);stroke-width:2}
 .story .stop{position:absolute;left:104px;right:max(16px,env(safe-area-inset-right,0px));transform:translateY(-50%);
   background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;
-  opacity:.28;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+  opacity:.6;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .story .stop.on{opacity:1;box-shadow:0 6px 18px color-mix(in srgb,var(--fg) 8%,transparent)}
 .story .stop{grid-template-columns:38px minmax(0,1fr) auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .story .stop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -638,12 +665,15 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
 <div id="appbar" hidden><div class="in"><button id="ab-back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="ab-back-l">Money</span></button><button id="ab-title" aria-label="Back to the top"></button></div></div>
 <div class="wrap">
   <div data-view="" id="home">
-  <section class="hero" aria-live="polite" style="position:relative">
+  <section class="hero" style="position:relative">
     <div class="tools"><button id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg><i id="bell-n" hidden></i></button><button id="pull" aria-label="Check the banks for new charges"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.2L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4.5 13.5a7.8 7.8 0 0 0 13.9 3.3L20 15"/><path d="M20 19.5V15h-4.5"/></svg></button></div>
     <div class="eyebrow" id="eyebrow">Left until payday</div>
     <div class="big skel" id="big">$—</div>
     <div class="tentative" id="tentative" hidden></div>
     <span class="pill" id="pill" hidden></span>
+    <div class="togo" id="togo" hidden></div>
+    <span class="age" id="age" role="status" hidden></span>
+    <button class="cover" id="cover" hidden></button>
     <button class="paybar" id="paybar" aria-label="Where this paycheck went">
       <div class="track"><div class="fill" id="bar-fill"></div><b class="cap" id="bar-cap" hidden></b></div>
       <div class="keys" id="bar-keys"></div>
@@ -661,6 +691,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     <button id="t-move-tile" class="span3" hidden><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arr1" d="M4 8h13l-3-3"/><path class="arr2" d="M20 16H7l3 3"/></svg></span><span class="lb">Set aside<small class="mvfor" id="t-move-for"></small></span><b id="t-move">—</b></button>
     <button data-go="accounts" id="go-acct"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path class="cols" d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg></span><span class="lb">Accounts</span><b id="t-acct">—</b></button>
     <button data-go="bills" id="t-bills-tile"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path class="chk" pathLength="1" d="M8.5 14.5l2 2 4-4"/></svg></span><span class="lb">Upcoming bills</span><b id="t-bills">—</b></button>
+    <button data-go="charges" id="go-charges" class="span3"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h4"/></svg></span><span class="lb">Charges<small class="mvfor" id="t-ch-sub"></small></span></button>
     <button data-go="calendar" id="go-cal" class="span3"><span class="ic" style="--c:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle class="dt" cx="8" cy="14" r="1"/><circle class="dt" cx="12" cy="14" r="1"/><circle class="dt" cx="16" cy="14" r="1"/></svg></span><span class="lb">Money calendar<small class="mvfor" id="t-cal-next"></small></span></button>
     <button data-go="needs" id="go-needs" class="span3"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="gro"><rect x="9.2" y="4.6" width="3.6" height="5" rx=".9"/><circle cx="15.4" cy="7.4" r="2"/></g><g class="cart"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></g></svg></span><span class="lb">Groceries &amp; gas</span><div class="needs2" id="t-needs"></div></button>
     <button data-go="fund" id="go-fund" class="span3" hidden><span class="ic" style="--c:var(--purple)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8M2 7h20v5H2z"/><path class="rib" pathLength="1" d="M12 7v14"/><path class="bow" pathLength="1" d="M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/></svg></span><span class="lb">Black Friday Fund</span><b id="t-fund">—</b></button>
@@ -708,9 +739,11 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   </div>
 
   <div data-view="charges" hidden>
-    <header class="top"><h1>Recent charges</h1></header>
-    <p class="note">Tap a charge to split it, mark it yours, or tell Claude about it.</p>
-    <section class="card"><div class="list" id="list"></div></section>
+    <header class="top"><h1>Charges</h1></header>
+    <input class="find" id="ch-find" type="search" placeholder="Search store, category or amount" aria-label="Search charges" autocomplete="off" enterkeyhint="search">
+    <div class="chips" id="ch-chips" role="group" aria-label="Show"></div>
+    <section class="card"><div class="note" id="ch-sum" role="status"></div><div class="list" id="ch-list"></div></section>
+    <div id="list" hidden></div><!-- the Tracker app reads the newest charge from here -->
   </div>
 
   <div data-view="needs" hidden>
@@ -780,6 +813,12 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   <textarea id="ask-note" rows="2" placeholder="Anything else? (optional, goes to Claude)"></textarea>
   <div class="btns"><button class="main" id="ask-split">Split in half</button><button id="ask-solo">Just me</button><button id="ask-save" hidden>Just save the note</button><button class="later" id="ask-later">Ask me later</button></div>
 </section></div>
+<div class="sheet" id="ch-sheet" hidden><section class="card">
+  <div class="chhead" id="ch-head"></div>
+  <div class="chamt" id="ch-amt"></div>
+  <div class="facts" id="ch-facts"></div>
+  <div class="btns"><button class="main" id="ch-tell">Split it or add a note</button><button id="ch-close">Close</button></div>
+</section></div>
 <div class="sheet" id="mv-sheet" hidden><section class="card">
   <div class="eyebrow" id="mv-count">Set aside for bills</div>
   <div class="q" id="mv-q"></div>
@@ -817,6 +856,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   <div class="btns"><button id="nt-close">Close</button></div>
 </section></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div id="ptr" aria-hidden="true" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13M6.5 12.5L12 18l5.5-5.5"/></svg></div>
 <span id="ask" hidden></span>
 <script>
 (function(){
@@ -833,19 +873,37 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   const msg=t=>{const am=$("acct-msg");if(am){am.textContent=t;am.hidden=!t}const m=$("msg");m.textContent=t;m.hidden=!t;m.classList.toggle("info",!/Couldn|doesn't match|needs its key/.test(t))};
   const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 
-  async function load(){
-    if(!key){msg("This page needs its key. Open it from the Tracker app, or with the full link.");$("big").classList.remove("skel");return}
-    try{
-      const r=await fetch("wallet.enc?t="+Date.now(),{cache:"no-store"});
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      const blob=b64((await r.text()).trim());
-      const k=await crypto.subtle.importKey("raw",b64(key),"AES-GCM",false,["decrypt"]);
-      const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:blob.slice(0,12)},k,blob.slice(12));
-      const w=JSON.parse(new TextDecoder().decode(plain));render(w);msg("");
-      autoPull(w);takeGo();
-    }catch(e){msg(e.name==="OperationError"?"The key doesn't match. Open the page from the Tracker app.":"Couldn't load the numbers. Tap Refresh to try again.")}
-    finally{$("big").classList.remove("skel")}
+  // What's on screen (its sealed text), and whether it's being drawn from the phone's saved copy,
+  // when nothing should pop up or be asked.
+  let onScreen=null, quiet=false, loading=null;
+  const unlock=async text=>{const blob=b64(text), k=await crypto.subtle.importKey("raw",b64(key),"AES-GCM",false,["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:blob.slice(0,12)},k,blob.slice(12))))};
+  const load=()=>loading||(loading=loadNow().finally(()=>{loading=null;$("big").classList.remove("skel")}));
+  async function loadNow(){
+    if(!key){msg("This page needs its key. Open it from the Tracker app, or with the full link.");return}
+    if(onScreen===null){  // the last numbers this phone saw, right away and with no signal (they're saved sealed)
+      let saved=null;try{saved=localStorage.getItem("wallet.blob")}catch(e){}
+      if(saved)try{const w=await unlock(saved);quiet=true;render(w);$("big").classList.remove("skel");onScreen=""}catch(e){}finally{quiet=false}}
+    let text;
+    try{const r=await fetch("wallet.enc?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);text=(await r.text()).trim()}
+    catch(e){msg(last?`Couldn't get new numbers. These are from ${when(last.updated)}. Tap the round arrow to try again.`:"Couldn't load the numbers. Tap the round arrow to try again.");if(last)fresh(last);takeGo();return}
+    let w=last;
+    if(text!==onScreen){
+      try{w=await unlock(text)}catch(e){msg(e.name==="OperationError"?"The key doesn't match. Open the page from the Tracker app.":"Couldn't read the numbers. Tap the round arrow to try again.");return}
+      settle(w);render(w);onScreen=text;try{localStorage.setItem("wallet.blob",text)}catch(e){}}
+    if(!$("pull").classList.contains("spin"))msg(bankTrouble(w));
+    fresh(w);autoPull(w);takeGo();
   }
+  // How old the numbers are. "Updated" is when the wallet last ran; each bank reports on its own schedule.
+  const when=s=>{const d=new Date(s), t=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString("en-US",{weekday:"short"})+" "+t};
+  const since=s=>{const m=Math.round((Date.now()-new Date(s))/60000);return isNaN(m)?"":m<2?"just now":m<60?m+" min ago":m<2880?Math.round(m/60)+"h ago":Math.round(m/1440)+" days ago"};
+  function fresh(w){
+    const old=Date.now()-new Date(w.updated)>3*3600e3;$("age").hidden=!old;if(old)$("age").textContent="Numbers from "+since(w.updated);
+    const B=(w.banks||[]).filter(b=>b.seen);
+    $("updated").textContent="Updated "+when(w.updated)+(B.length?". Banks last reported: "+B.map(b=>`${(BANKS[b.slug]||{n:b.name}).n} ${since(b.seen)}`).join(", "):"")}
+  // Only a sign-in problem needs him. Anything else is a hiccup the next hourly run retries.
+  const bankTrouble=w=>{const n=(w.banks||[]).filter(b=>!b.ok&&b.login!==false).map(b=>b.name);return n.length?n.join(", ")+(n.length>1?" need":" needs")+" reconnecting in the Finance App.":""};
+  const part=(name,fn)=>{try{fn()}catch(e){console.error("Wallet, "+name+":",e)}};
 
   // The big number runs up to its value (from the last one shown, or from zero on open).
   function countTo(node,to){
@@ -867,7 +925,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const v=+m[2].replace(/,/g,""),t0=performance.now()+260,d=750;
       const step=t=>{const k=Math.max(0,Math.min((t-t0)/d,1)),e=1-Math.pow(1-k,3);n.textContent=m[1]+"$"+Math.round(v*e).toLocaleString("en-US")+m[3];if(k<1)requestAnimationFrame(step)};
       requestAnimationFrame(step)});
-    setTimeout(wave,380);idle()}
+    setTimeout(wave,380)}
   // Each tile's icon does its own small move: the bank's columns rise, the bills check draws,
   // the calendar dots pop, groceries drop into the cart, the ribbon and bow wrap the gift.
   function iconMove(b,delay=0){
@@ -884,10 +942,9 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     A(q(".dot"),[{transform:"translateY(-7px)",opacity:0},{transform:"none",opacity:1}]);
     A(q(".arr1"),[{transform:"translateX(-3px)"},{transform:"none"}]);A(q(".arr2"),[{transform:"translateX(3px)"},{transform:"none"}]);
     b.querySelector(".ic").animate([{transform:"scale(1)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:360,delay,easing:"ease-out"})}
-  // While home sits open, the icons go again in a quick wave across the tiles. One place to change the timing.
-  const WAVE_EVERY=5000, WAVE_STEP=90;
+  // On opening home, the icons go once in a quick wave across the tiles.
+  const WAVE_STEP=90;
   function wave(){document.querySelectorAll("#home .menu>button:not([hidden])").forEach((b,i)=>iconMove(b,i*WAVE_STEP))}
-  function idle(){clearInterval(idle.t);if(!calm)idle.t=setInterval(()=>{if(shown===""&&document.visibilityState==="visible")wave()},WAVE_EVERY)}
   // A tap washes the tile in its icon's color from under the finger, and the icon moves.
   document.querySelectorAll("#home .menu>button").forEach(b=>b.addEventListener("pointerdown",e=>{
     if(calm)return;const r=b.getBoundingClientRect(),d=Math.hypot(r.width,r.height)*2,w=document.createElement("i");
@@ -921,24 +978,27 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const E0=(w.ended||[])[0];$("freed").hidden=!(w.freed&&E0);
     if(w.freed&&E0){$("freed").textContent=`${money(w.freed)} freed up (was ${E0.name}) is unassigned. Tap to choose where it goes ›`;$("freed").onclick=()=>routeSheet(w,E0)}
     $("pill").hidden=!pill;$("pill").textContent=pill;$("pill").className="pill "+tone;
-    drawBar($("bar-fill"),$("bar-cap"),$("bar-keys"),w);
+    const per=d>0?Math.floor(left/d):0;$("togo").hidden=!(left>=1&&d>0);
+    $("togo").textContent=`${d} day${d===1?"":"s"} to payday${d>1&&per>=1?` · about ${money(per)} a day`:""}`;
+    part("cover",()=>drawCover(w));
+    part("bar",()=>drawBar($("bar-fill"),$("bar-cap"),$("bar-keys"),w));
     $("t-today").textContent="How it's counted";
     $("go-needs").hidden=!w.needs;if(w.needs){const t=$("t-needs");t.innerHTML="";w.needs.forEach(n=>{const r=el("span",n.spent>n.budget?"over":null);r.append(n.name+((n.trips||[]).length?" + trip":"")+" ",el("b",null,money(n.spent)+" of "+money(n.budget)));const g=el("i","nbar"),f=el("i");f.style.width=Math.min(n.spent/Math.max(n.budget,1),1)*100+"%";g.append(f);t.append(r,g)})}
     const cash=(w.accounts||[]).filter(a=>a.type==="depository").reduce((s,a)=>s+(a.balance||0),0);$("t-acct").textContent=money(cash)+" cash";
     $("s-today").textContent=money(w.spent_today);$("s-3d").textContent=money(w.spent_3d);$("s-tip").textContent=money(w.tip_estimate);
-    $("go-fund").hidden=!(w.fund&&w.fund.show!==false);if(w.fund)$("t-fund").textContent=money(w.fund.left)+" left";
-    drawNeeds(w);drawFund(w.fund);drawBiz(w.business);drawAccounts(w);drawCalendar(w);drawOwed(w);drawBills(w);drawSpent(w);moves(w);ask(w);
-    if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start&&!$("ask").textContent)$("ask").textContent=`Last paycheck went ${money(-w.rolled_over)} over. It comes out of this one`;
-    needsPop(w);overspendPop(w);routePop(w);drawBell(w);if(!render.once){render.once=true;entrance()}
-    const list=$("list");list.innerHTML="";
-    if(!w.charges.length){const n=document.createElement("div");n.className="note";n.textContent="No charges yet since payday.";list.appendChild(n)}
-    w.charges.forEach(t=>list.appendChild(chargeRow(t,false)));
+    $("go-fund").hidden=!(w.fund&&w.fund.show!==false);if(w.fund){$("t-fund").textContent=w.fund.left<-0.5?money(-w.fund.left)+" over":money(w.fund.left)+" left";$("t-fund").classList.toggle("neg",w.fund.left<-0.5)}
+    [["groceries",()=>drawNeeds(w)],["fund",()=>drawFund(w.fund)],["business",()=>drawBiz(w.business)],["accounts",()=>drawAccounts(w)],["calendar",()=>drawCalendar(w)],
+      ["owed",()=>drawOwed(w)],["bills",()=>drawBills(w)],["spent",()=>drawSpent(w)],["charges",()=>drawCharges(w)]].forEach(([n,f])=>part(n,f));
+    if(quiet)part("transfers",()=>moveTile(w));
+    else{part("transfers",()=>moves(w));part("questions",()=>ask(w));
+      if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start&&!$("ask").textContent)$("ask").textContent=`Last paycheck went ${money(-w.rolled_over)} over. It comes out of this one`;
+      part("pop-ups",()=>{needsPop(w);overspendPop(w);routePop(w)})}
+    part("bell",()=>drawBell(w));part("age",()=>fresh(w));if(!render.once){render.once=true;entrance()}
+    const list=$("list");list.innerHTML="";(w.charges||[]).forEach(t=>list.appendChild(chargeRow(t,false)));
+    if(quiet)return;
     // The Tracker app's instant alerts use these to say what's left; it stays on the phone.
+    tellApp(w);
     try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify({left,charges:w.charges.slice(0,80).map(t=>({id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}))}))}catch(e){}
-    const u=new Date(w.updated);
-    $("updated").textContent="Updated "+u.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});
-    const broken=(w.banks||[]).filter(b=>!b.ok).map(b=>b.name);
-    if(broken.length) setTimeout(()=>msg(broken.join(", ")+" needs reconnecting in the Finance App."),0);
   }
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -951,6 +1011,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   const catOf=t=>(t.category||"Other").split(" · ")[0];
   const catColor=(()=>{const seen={};let n=0;return c=>CAT[c]||(seen[c]=seen[c]||SPARE[n++%SPARE.length])})();
 
+  const exactly=n=>Math.abs(n%1)<0.005?money(n):(n<0?"−":"")+cents(n);  // $542, but $103.01
   const cents=n=>"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   // What a line really cost him: a charge less the paybacks tied to it; money in less the
   // part of it that's already shown on a charge.
@@ -963,13 +1024,81 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     // 2026-11-19: "I didn't spend $41, that was split between two people").
     const a=el("div","a "+(t.amount>0?"in":"out"),t.amount>0?"+"+cents(t.amount):cents(-t.amount-(t.back||0)));
     const x=el("div","d",`${dot?"":fmt(t.date)+" · "}${t.category}${t.pending?" · pending":""}${t.tip?` · +${money(t.tip)} tip est.`:""}`);
-    r.append(m,a,x);if(t.id&&t.amount<0){r.classList.add("tap");r.onclick=()=>tell(t)}
+    r.append(m,a,x);if(t.id&&t.amount<0)tap(r,()=>chargeSheet(t));
     if(t.note){const n=el("div","pb note-sent");n.append(el("span","ic","✎"),"Sent to Claude: "+t.note);r.append(n)}
     // Paid back on this charge (all the Zelles for it added together), and anything still coming.
     if(t.back||t.back_due){const b=el("div","pb"+(t.back?"":" due"));
       const parts=[];if(t.back)parts.push(`Charged ${cents(t.amount)}`,`${cents(t.back)} paid back`);if(t.back_due)parts.push(`${cents(t.back_due)} still coming`);
       b.append(el("span","ic","↩"),parts.join(" · "));r.append(b)}
     return r;
+  }
+
+  // A row that does something: a finger, the keyboard and a screen reader can all use it.
+  const tap=(r,fn)=>{r.classList.add("tap");r.tabIndex=0;r.setAttribute("role","button");r.onclick=fn;
+    r.onkeydown=e=>{if(e.target===r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();fn(e)}};return r};
+
+  // Can checking pay the cards and bills before payday? If not: how short, and the move that fixes it.
+  const coverSteps=c=>[(c.from||[]).length?"Move "+c.from.map(f=>`${money(f.amount)} from ${f.name}`).join(" and "):"",c.deposit>=1?`${(c.from||[]).length?"then deposit":"Deposit"} ${money(c.deposit)}`:""].filter(Boolean).join(", ");
+  const coverSent=w=>{const m=(w.to_move||[]).filter(m=>m.kind==="cover");return m.length>0&&!openMoves(w).some(x=>x.kind==="cover")};
+  function drawCover(w){
+    const c=w.cover, b=$("cover");b.hidden=!c;if(!c)return;b.innerHTML="";
+    if(c.short<1){b.className="cover ok";b.append(el("span",null,`✓ Checking covers your cards and bills, ${money(c.left)} left after`));b.onclick=()=>goTo("bills");return}
+    const sent=coverSent(w);b.className="cover "+(sent?"":"bad");
+    b.append(el("b",null,`Checking is ${money(c.short)} short`),el("span",null,sent?"You moved the money. Waiting for the bank to show it.":coverSteps(c)+" to cover your cards and bills ›"));
+    b.onclick=()=>(c.from||[]).length?showMoves(w,true):goTo("bills")}
+  // The Tracker app turns these into phone alerts, once each.
+  function tellApp(w){try{if(!(window.Tracker&&Tracker.notes))return;const out=[], c=w.cover;
+    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-${w.period_start}-${Math.floor(c.short/250)}`,title:`Checking is ${money(c.short)} short`,text:coverSteps(c)+" to cover your cards and bills",go:(c.from||[]).length?"moves":"bills"});
+    (w.banks||[]).filter(b=>!b.ok&&b.login).forEach(b=>out.push({id:`bank-${b.name}-${w.period_start}`,title:`${b.name} needs reconnecting`,text:"Its charges and balances have stopped updating",go:"bell"}));
+    Tracker.notes(JSON.stringify(out))}catch(e){}}
+
+  // A charge's picture: the store's logo, else its category's icon on that category's color.
+  function chargePic(t){const p=el("span","cp"), c=catOf(t), icon=()=>{const i=sicon(catIcon(c),catColor(c));p.innerHTML=i.svg;p.style.background=i.bg;p.style.borderColor="transparent"};
+    if(!t.logo){icon();return p}
+    const im=document.createElement("img");im.alt="";im.loading="lazy";im.decoding="async";im.referrerPolicy="no-referrer";im.onerror=()=>{im.remove();icon()};im.src=t.logo;p.append(im);return p}
+  // What's known about one charge, for its details here and in the Story.
+  function chargeFacts(t,w){
+    const R=[], a=(w.accounts||[]).find(a=>a.mask===t.mask);
+    R.push(["Charged",cents(t.amount)+(t.amount>0?" in":"")]);
+    R.push(["Date",fmt(t.date)+(t.posted&&t.posted!==t.date?` (posted ${fmt(t.posted)})`:"")]);
+    if(t.mask)R.push([t.amount>0?"Into":"Paid with",a?`${a.name} ··${t.mask}`:`Card ··${t.mask}`]);
+    R.push(["Status",t.pending?"Pending at the bank (already counts)":"Posted"]);
+    R.push(["Category",catOf(t)]);
+    if(t.tip)R.push(["Tip estimate",cents(t.tip),"Added until the final amount posts"]);
+    if(t.back)R.push(["Paid back",cents(t.back)]);
+    if(t.back_due)R.push(["Still owed",cents(t.back_due)+(t.back_who?` by ${t.back_who}`:"")]);
+    if(t.raw&&t.raw.toLowerCase()!==String(t.merchant).toLowerCase())R.push(["Bank's description",t.raw]);
+    if(t.note)R.push(["Your note",t.note]);
+    return R}
+  function chargeSheet(t){
+    const h=$("ch-head");h.innerHTML="";h.append(chargePic(t),el("div","q",t.merchant));
+    $("ch-amt").textContent=(t.amount>0?"+":"")+cents(t.amount);
+    const F=$("ch-facts");F.innerHTML="";const R=chargeFacts(t,last).slice(1);if(t.x)R.push(["Comes out of","Bills or set-aside money, not spending money"]);
+    R.forEach(([k,v])=>{const d=el("div");d.append(el("span",null,k),el("b",null,v));F.append(d)});
+    $("ch-tell").hidden=!(t.id&&t.amount<0);$("ch-tell").onclick=()=>{$("ch-sheet").hidden=true;tell(t)};
+    $("ch-sheet").hidden=false}
+  // Every charge from the last four months, newest first, with search and filters.
+  let chQ="", chCat="", chMax=40;
+  function drawCharges(w){
+    const all=[...(w.charges||[]),...(w.history||[])].map((t,i)=>[t,i]).sort((a,b)=>a[0].date<b[0].date?1:a[0].date>b[0].date?-1:a[1]-b[1]).map(x=>x[0]);
+    const newest=all.find(t=>t.amount<0);$("t-ch-sub").textContent=newest?`Newest: ${newest.merchant} ${cents(newest.amount)}`:"";
+    const n={};all.forEach(t=>{const c=catOf(t);n[c]=(n[c]||0)+1});
+    const C=$("ch-chips");C.innerHTML="";
+    [["","All"],...(all.some(t=>t.pending)?[["pending","Pending"]]:[]),...Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,9).map(c=>["cat:"+c,c])].forEach(([k,l])=>{
+      const b=el("button",null,l);b.type="button";b.setAttribute("aria-pressed",String(chCat===k));b.onclick=()=>{chCat=chCat===k?"":k;chMax=40;const x=C.scrollLeft;drawCharges(w);C.scrollLeft=x};C.append(b)});
+    const q=chQ.trim().toLowerCase(), num=q.replace(/[$,]/g,"");
+    const hit=all.filter(t=>(!chCat||(chCat==="pending"?t.pending:"cat:"+catOf(t)===chCat))
+      &&(!q||[t.merchant,t.raw,t.category,t.note].some(s=>s&&s.toLowerCase().includes(q))||(/^\d+(\.\d*)?$/.test(num)&&Math.abs(t.amount).toFixed(2).startsWith(num))));
+    const out=hit.reduce((s,t)=>s-Math.min(t.amount,0)-(t.amount<0?(t.back||0):0),0);
+    $("ch-sum").textContent=!hit.length?"Nothing matches.":q||chCat?`${hit.length} found · ${money(out)} in the last 4 months`:`${hit.length} in the last 4 months`;
+    const L=$("ch-list");L.innerHTML="";let cur=null;
+    hit.slice(0,chMax).forEach(t=>{
+      if(t.date!==cur){cur=t.date;const h=el("div","dayhead");h.append(el("span",null,day(cur).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})));L.append(h)}
+      const r=el("div","row ch");
+      r.append(chargePic(t),el("div","m",t.merchant),el("div","a "+(t.amount>0?"in":"out"),(t.amount>0?"+":"")+cents(t.amount<0?-t.amount-(t.back||0):t.amount)),
+        el("div","d",[catOf(t),t.pending?"pending":"",t.back?`${cents(t.back)} paid back`:"",t.x?"not from spending money":""].filter(Boolean).join(" · ")));
+      L.append(tap(r,()=>chargeSheet(t)))});
+    if(hit.length>chMax){const b=el("button","more-btn",`Show more (${hit.length-chMax})`);b.type="button";b.style.width="100%";b.onclick=()=>{chMax+=80;drawCharges(w)};L.append(b)}
   }
 
   // One model of the paycheck, drawn two ways: the home bar (spending as one red piece) and
@@ -1068,10 +1197,10 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     car:'<path d="M5 15l1.5-5h11l1.5 5M4 15h16v4H4zM7.5 17h.01M16.5 17h.01"/>',
     fun:'<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>',
     plus:'<path d="M12 5v14M5 12h14"/>',
-    spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    scissors:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
     dots:'<path d="M6 12h.01M12 12h.01M18 12h.01"/>'};
   const KEYIC={bills:"dollar",fund:"gift",needs:"cart",left:"wallet",extra:"save",moved:"move",routed:"move",over:"alert",owed:"back",spent:"card",spend:"card",other:"dots"};
-  const CATIC={"Food & drink":"food","Groceries":"cart","Gas":"pump","Entertainment":"fun","Transportation":"car","Shopping":"bag","Personal care":"spark","Medical":"plus","Paid back":"back","Money back":"back"};
+  const CATIC={"Food & drink":"food","Groceries":"cart","Gas":"pump","Entertainment":"fun","Transportation":"car","Shopping":"bag","Personal care":"scissors","Medical":"plus","Paid back":"back","Money back":"back"};
   const iconOf=p=>p.icon||(p.key.startsWith("cat:")?CATIC[p.key.slice(4)]||"dots":KEYIC[p.key]);
   function ringSVG(ps,whole,sub){
     const total=Math.max(ps.reduce((s,p)=>s+p.v,0),1), R=48, pt=a=>`${(60+R*Math.sin(a)).toFixed(2)} ${(60-R*Math.cos(a)).toFixed(2)}`;
@@ -1265,10 +1394,10 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     $("needs-card").hidden=false;
     const cap=Math.max(w.allowance,1), spent=Math.max(w.spent-w.paid_back,0);
     const colors={Groceries:"#3B82C4",Gas:"var(--warn)"};
-    let parts=[{label:"Spent",v:Math.min(spent,cap),c:"var(--line)"}];
+    let parts=[{label:"Spent",v:Math.min(spent,cap),c:"#8C978F"}];
     w.needs.forEach(n=>parts.push({label:n.name+" left",v:n.left,c:colors[n.name]||"var(--muted)"}));
     parts.push({label:"Free",v:Math.max(w.free,0),c:"var(--accent)"});
-    if(w.needs_env)parts=[{label:"Spent",v:w.needs.reduce((s,n)=>s+Math.min(n.spent,n.budget),0),c:"var(--line)"},
+    if(w.needs_env)parts=[{label:"Spent",v:w.needs.reduce((s,n)=>s+Math.min(n.spent,n.budget),0),c:"#8C978F"},
       ...w.needs.map(n=>({label:n.name+" left",v:n.left,c:colors[n.name]||"var(--muted)"}))];
     const total=Math.max(parts.reduce((s,p)=>s+p.v,0),cap), R=48, C=2*Math.PI*R;
     let svg=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`;
@@ -1287,7 +1416,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const ts=(w.charges||[]).filter(t=>t.date>=w.period_start&&t.amount<0&&catOf(t)===n.name);
       const hint=el("div","d",ts.length?`${ts.length} charge${ts.length===1?"":"s"} · tap to see them`:"No charges yet this paycheck");
       const list=el("div","list");list.hidden=true;ts.forEach(t=>list.append(chargeRow(t,false)));
-      if(ts.length){d.classList.add("tap");d.onclick=e=>{if(e.target.closest(".row"))return;list.hidden=!list.hidden;hint.textContent=list.hidden?`${ts.length} charge${ts.length===1?"":"s"} · tap to see them`:"Tap to hide"}}
+      if(ts.length){tap(d,e=>{if(e.target.closest(".row"))return;list.hidden=!list.hidden;hint.textContent=list.hidden?`${ts.length} charge${ts.length===1?"":"s"} · tap to see them`:"Tap to hide"})}
       d.append(top,bar,hint,list);box.appendChild(d)});
   }
 
@@ -1317,7 +1446,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     $("ask-count").textContent=open.length>1?`Quick question · 1 of ${open.length}`:"Quick question";
     $("ask-q").textContent=`Was ${q.merchant} ${"$"+q.amount.toFixed(2)} split?`;
     if($("ask-share").dataset.q!==q.id){$("ask-share").dataset.q=q.id;$("ask-share").value=(q.amount/2).toFixed(2)}
-    $("ask-why").textContent=`${fmt(q.date)}${q.pending?" · pending":""} · ${q.why}.`;
+    $("ask-why").textContent=`${fmt(q.date)}${q.pending?" · pending":""} · ${q.why}.`;splitLabel();
     $("sheet").hidden=false;
   }
   // Tapping any charge opens the same card for it: split it, mark it yours, or just
@@ -1330,8 +1459,20 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     $("ask-q").textContent=`${t.merchant} $${amt.toFixed(2)}`;
     $("ask-share").dataset.q=t.id;$("ask-share").value=(amt/2).toFixed(2);
     $("ask-why").textContent=`${fmt(t.date)}${t.pending?" · pending":""} · ${t.category}. Split it, mark it yours, or just leave a note.`;
-    $("sheet").hidden=false;$("ask-note").focus();
+    splitLabel();$("sheet").hidden=false;
   }
+  // The button says what it will do once he changes the amount.
+  function splitLabel(){const v=parseFloat($("ask-share").value);$("ask-split").textContent=cur&&v>0&&Math.abs(v-cur.amount/2)>=0.01?`Split: they owe ${cents(v)}`:"Split in half"}
+  $("ask-share").oninput=splitLabel;
+
+  // Answers wait here until a snapshot comes back with their receipt, and go out again with every
+  // request until then. GitHub can cancel a run that was carrying one, so "sent" isn't "saved".
+  const outbox=()=>{let q=store("wallet.queue")||[];if(q.some(a=>!a.rid)){q=q.map(a=>a.rid?a:{...a,rid:newRid()});store("wallet.queue",q)}return q};
+  const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+  const enqueue=a=>store("wallet.queue",[...outbox(),{...a,rid:newRid()}]);
+  const wire=q=>JSON.stringify(q.map(({sent,...a})=>a));
+  const markSent=q=>{const ids=new Set(q.map(a=>a.rid));store("wallet.queue",outbox().map(a=>ids.has(a.rid)?{...a,sent:Date.now()}:a))};
+  const settle=w=>{const got=new Set(w.got||[]), q=outbox(), left=q.filter(a=>!got.has(a.rid));if(left.length!==q.length)store("wallet.queue",left)};
   async function answer(kind){
     const q=cur;if(!q)return;
     const note=$("ask-note").value.trim();
@@ -1341,8 +1482,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const a={id:q.id,answer:kind};if(note)a.note=note;
     const share=parseFloat($("ask-share").value);
     if(kind==="split"&&share>0&&Math.abs(share-q.amount/2)>=0.01)a.share=share;
-    const queue=store("wallet.queue")||[];queue.push(a);store("wallet.queue",queue);
-    if(manual){modeSheet(false);cur=null;$("sheet").hidden=true;msg("Sent to Claude.");spin(true);try{await pull(true)}finally{spin(false)}if(last)ask(last);return}
+    enqueue(a);
+    if(manual){modeSheet(false);cur=null;$("sheet").hidden=true;spin(true);try{await pull(true)}finally{spin(false)}if(last)ask(last);return}
     if(last)ask(last);
     if(!open.length){$("sheet").hidden=true;spin(true);try{await pull(true)}finally{spin(false)}}
   }
@@ -1368,10 +1509,10 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const pick=n=>{const c=document.querySelector(`input[name="${n}"]:checked`);return c?c.value:null};
     $("rt-save").onclick=()=>{const f=pick("rt-f");if(!f){$("rt-future").scrollIntoView({block:"center"});return}
       const a={id:E.id,answer:"route",future:f};const l=pick("rt-l");if(l)a.leftover=l;const n=$("rt-note").value.trim();if(n)a.note=n;
-      const q=store("wallet.queue")||[];q.push(a);store("wallet.queue",q);store("wallet.route."+E.id,"done");$("rt-sheet").hidden=true;
+      enqueue(a);store("wallet.route."+E.id,"done");$("rt-sheet").hidden=true;
       $("freed").hidden=true;spin(true);pull(true).finally(()=>spin(false))};
     $("rt-later").onclick=()=>{const n=$("rt-note").value.trim();
-      if(n){const q=store("wallet.queue")||[];q.push({id:E.id,answer:"route",future:"later",note:n});store("wallet.queue",q);pull(true)}
+      if(n){enqueue({id:E.id,answer:"route",future:"later",note:n});pull(true)}
       store("wallet.route."+E.id,w.period_start);$("rt-sheet").hidden=true};
     $("rt-sheet").hidden=false;
   }
@@ -1469,7 +1610,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       L.append(el("div","note",`Nothing due this day. It's in the paycheck that starts ${fmt(c)}.`))}
     es.forEach(e=>L.append(calRow(e,today)));
     const bl=es.filter(e=>e.kind==="bill");
-    if(bl.length>1){const r=el("div","cev sum");r.append(el("span"),el("div","m","Bills this day"),el("div","a out",cents(bl.reduce((s,e)=>s+e.amount,0))));L.append(r)}
+    if(bl.length>1){const r=el("div","cev sum");r.append(el("span"),el("div","m","Bills this day"),el("div","a out","−"+exactly(bl.reduce((s,e)=>s+e.amount,0))));L.append(r)}
 
     // Coming up: what's left of this paycheck and the next one, grouped by paycheck.
     const A=$("cal-agenda");A.innerHTML="";
@@ -1486,8 +1627,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       const dt=el("span","dt",e.date===lastDay?"":dd.toLocaleDateString("en-US",{weekday:"short"}));if(e.date!==lastDay)dt.prepend(el("b",null,String(dd.getDate())));lastDay=e.date;
       const dot=el("i");dot.style.background=calColor[e.kind];
       r.append(dt,dot,el("span","m",e.what.replace(/^Move: /,"Move ").replace(/^Drive: /,"Drive to ")),
-        el("span","a "+(e.kind==="payday"?"in":e.kind==="bill"?"out":""),(e.kind==="payday"?"+":"")+money(e.amount)));
-      r.onclick=()=>{go(e.date);$("cal-card").scrollIntoView({behavior:"smooth",block:"start"})};A.append(r)});
+        el("span","a "+(e.kind==="payday"?"in":e.kind==="bill"?"out":""),(e.kind==="payday"?"+":e.kind==="bill"?"−":"")+money(e.amount)));
+      r.onclick=()=>{go(e.date);$("cal-card").scrollIntoView({behavior:calm?"auto":"smooth",block:"start"})};A.append(r)});
 
     // Only the months the calendar has data for.
     const minM=ev[0].date.slice(0,7), maxM=ev[ev.length-1].date.slice(0,7);
@@ -1508,7 +1649,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const r=el("div","cev"+(e.done&&e.kind!=="payday"?" done":""));r.style.setProperty("--k",calColor[e.kind]);
     const ic=el("span","ic");ic.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${calIcon[e.kind]}</svg>`;
     const what=e.what.replace(/^Move: /,"Move ").replace(/^Drive: /,"Drive to ");
-    r.append(ic,el("div","m",what),el("div","a "+(e.kind==="payday"?"in":e.kind==="bill"&&!e.done?"out":""),(e.kind==="payday"?"+":e.kind==="bill"?"−":"")+cents(e.amount)));
+    r.append(ic,el("div","m",what),el("div","a "+(e.kind==="payday"?"in":e.kind==="bill"&&!e.done?"out":""),(e.kind==="payday"?"+":e.kind==="bill"?"−":"")+exactly(e.amount)));
     const d=el("div","d",e.note||"");r.append(d);
     const st=e.done?{payday:"Landed",bill:"Paid",move:"Moved",trip:"Done"}[e.kind]:(e.date<today&&e.kind!=="trip"?"Not at the bank yet":"");
     if(st)r.append(el("span","st "+(e.done?"ok":"late"),st));
@@ -1530,27 +1671,31 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // ended under asks whether to add what's left to the wallet (his rules, Nov 23).
   const overOpen=w=>{if(!w.needs_env)return [];const acked=store("wallet.overack")||{};
     return (w.needs||[]).filter(n=>n.over>=1&&n.over-(acked[n.period+"|"+n.name]||0)>=1)};
-  function needsPop(w){
-    const sheet=$("nd-sheet"), over=overOpen(w), lo=w.needs_leftover;
+  let ndLater=()=>{$("nd-sheet").hidden=true}, loNap=null;
+  function needsPop(w,ndForce){
+    const sheet=$("nd-sheet"), over=overOpen(w), lo=w.needs_leftover, naps=store("wallet.overnap")||{};
+    // "Not now" holds until it goes over by another dollar or more. The bell keeps it meanwhile.
+    const pop=ndForce?over:over.filter(n=>n.over-(naps[n.period+"|"+n.name]||0)>=1);
     if(!$("ask").textContent){
       if(over.length)$("ask").textContent=`${over[0].name} is ${money(over[0].over)} over. It comes out of your wallet`;
       else if(lo)$("ask").textContent=`${lo.label}'s groceries & gas left ${money(lo.amount)}. Add it to your wallet?`;
     }
     if(!$("sheet").hidden||!$("mv-sheet").hidden||location.hash){if(!over.length&&!lo)sheet.hidden=true;return}
-    if(over.length){const n=over[0], acked=store("wallet.overack")||{}, prev=acked[n.period+"|"+n.name]||0, more=n.over-prev;
+    if(pop.length){const n=pop[0], acked=store("wallet.overack")||{}, prev=acked[n.period+"|"+n.name]||0, more=n.over-prev;
       $("nd-eyebrow").textContent=`${n.name} · this paycheck`;
       $("nd-q").textContent=`${n.name} went ${money(more)} over`;
       $("nd-why").textContent=`You've spent ${money(n.spent)} of this paycheck's ${money(n.budget)}. The ${money(more)} over comes out of your wallet.`;
       $("nd-yes").textContent=`Take ${money(more)} from my wallet`;$("nd-yes").className="main minus";$("nd-no").textContent="Not now";
       $("nd-yes").onclick=()=>{const a=store("wallet.overack")||{};a[n.period+"|"+n.name]=n.over;store("wallet.overack",a);sheet.hidden=true;coins(more,false);setTimeout(()=>needsPop(w),2400)};
-      $("nd-no").onclick=()=>{sheet.hidden=true};
+      $("nd-no").onclick=ndLater=()=>{const z=store("wallet.overnap")||{};z[n.period+"|"+n.name]=n.over;store("wallet.overnap",z);sheet.hidden=true};
       sheet.hidden=false;return}
-    if(lo&&!store("wallet.cashin."+lo.month)){
+    if(lo&&!store("wallet.cashin."+lo.month)&&(ndForce||loNap!==lo.month)){
+      ndLater=()=>{loNap=lo.month;sheet.hidden=true};  // a tap outside isn't an answer
       $("nd-eyebrow").textContent=`Groceries & gas · ${lo.label}`;
       $("nd-q").textContent=`${money(lo.amount)} left over`;
       $("nd-why").textContent=lo.lines.filter(l=>l.left>=0.5).map(l=>`${l.name}: ${money(l.left)} of ${money(l.budget)} unspent`).join(" · ")+". Add it to your wallet, or keep it saved?";
       $("nd-yes").textContent=`Add ${money(lo.amount)} to my wallet`;$("nd-yes").className="main";$("nd-no").textContent="Keep it saved";
-      const send=ans=>{const q=store("wallet.queue")||[];q.push({id:lo.month,answer:ans});store("wallet.queue",q);store("wallet.cashin."+lo.month,ans);sheet.hidden=true;
+      const send=ans=>{enqueue({id:lo.month,answer:ans});store("wallet.cashin."+lo.month,ans);sheet.hidden=true;
         if(ans==="needs_add")coins(lo.amount,true);spin(true);pull(true).finally(()=>spin(false))};
       $("nd-yes").onclick=()=>send("needs_add");$("nd-no").onclick=()=>send("needs_keep");
       sheet.hidden=false;return}
@@ -1562,7 +1707,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // done; an "I did this" tick is remembered on this phone for 4 days in case the bank is slow.
   let mvSnoozed=false;
   const openMoves=w=>{const t=store("wallet.moved")||{};return (w.to_move||[]).filter(m=>!m.done&&!t[m.id])};
-  function moveTile(w){const o=openMoves(w);$("t-move-tile").hidden=!o.length;$("t-move").textContent=o.length?money(o.reduce((a,m)=>a+m.amount,0)):"";
+  function moveTile(w){const o=openMoves(w).filter(m=>m.kind!=="cover");$("t-move-tile").hidden=!o.length;$("t-move").textContent=o.length?money(o.reduce((a,m)=>a+m.amount,0)):"";
     $("t-move-for").textContent=o.length?"for "+o.map(m=>m.what.split(",")[0].toLowerCase().replace(" and yearly"," & yearly")).join(", "):"";drawBell(w)}
   function moves(w){
     const ticks=store("wallet.moved")||{}, now=Date.now();
@@ -1594,10 +1739,10 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   const openWhy={};
   function showMoves(w,manual){
     const ticks=store("wallet.moved")||{};
-    const list=(w.to_move||[]).filter(m=>!m.done||m.kind==="payday"), open=openMoves(w);
+    const open=openMoves(w), list=(w.to_move||[]).filter(m=>!m.done||(m.kind==="payday"&&!(open.length&&open.every(o=>o.kind==="cover"))));
     if(!open.length&&!manual){$("mv-sheet").hidden=true;return}
     const pay=open.some(m=>m.kind==="payday");
-    $("mv-count").textContent="Set aside for bills"+(pay?" · payday":"");
+    $("mv-count").textContent=open.length&&open.every(m=>m.kind==="cover")?"Cover your cards":"Set aside for bills"+(pay?" · payday":"");
     $("mv-q").textContent=open.length?`${open.length} transfer${open.length===1?"":"s"} to make`:"All moved";
     // The accounts these touch, with what each holds right now.
     const B=$("mv-bal"), seen={}, net={};B.innerHTML="";
@@ -1620,7 +1765,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
         cb.onchange=()=>{const t=store("wallet.moved")||{};if(cb.checked)t[m.id]=Date.now();else delete t[m.id];store("wallet.moved",t);showMoves(w,true);moveTile(w)};
         const t=el("span","t"), rt=el("span","rt");
         rt.append(bankBadge(a.bank,true),el("span",null,a.name),el("i",null,"→"),bankBadge(b.bank,true),el("span",null,b.name));
-        t.append(el("b",null,m.what.replace(" and yearly"," & yearly")));const why=[].concat(m.why||[]);if(why.length){const u=el("ul","why");why.forEach(x=>{const li=el("li");if(typeof x==="string"){if(x[0]==="("){li.className="note";x.split(/(\$[\d,.]*\d)/).forEach((p,i)=>li.append(i%2?el("span","neg",p):document.createTextNode(p)))}else li.textContent=x}
+        t.append(el("b",null,m.what.replace(" and yearly"," & yearly")));const why=[].concat(m.why||[]);if(why.length){const u=el("ul","why");u.onclick=e=>e.preventDefault();why.forEach(x=>{const li=el("li");if(typeof x==="string"){if(x[0]==="("){li.className="note";x.split(/(\$[\d,.]*\d)/).forEach((p,i)=>li.append(i%2?el("span","neg",p):document.createTextNode(p)))}else li.textContent=x}
           else if(x.parts){li.className="more"+(openWhy[m.id]?" open":"");const tg=el("button"), sub=el("ul");tg.type="button";tg.append(el("span",null,x.t),el("span",null,x.a));
             tg.onclick=e=>{e.preventDefault();e.stopPropagation();openWhy[m.id]=!openWhy[m.id];li.classList.toggle("open",!!openWhy[m.id])};
             x.parts.forEach(q=>{const s=el("li");s.append(el("span",null,q.t),el("span",null,q.a));sub.append(s)});li.append(tg,sub)}
@@ -1644,22 +1789,23 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>'};
   function notes(w){
     const out=[], add=(icon,c,title,sub,go)=>out.push({icon,c,title,sub,go}), exact=n=>Math.abs(n%1)<0.005?money(n):cents(n), s=n=>n===1?"":"s";
-    const mv=openMoves(w);
+    const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w))add("warn","var(--bad)",`Checking is ${money(cv.short)} short`,coverSteps(cv)+" to cover your cards and bills",()=>(cv.from||[]).length?showMoves(w,true):goTo("bills"));
+    const mv=openMoves(w).filter(m=>m.kind!=="cover");
     if(mv.length)add("move","var(--warn)",`${mv.length} transfer${s(mv.length)} to make`,mv.map(m=>`${exact(m.amount)} ${m.what.split(",")[0].replace(" and yearly"," & yearly")}`).join(" · "),()=>showMoves(w,true));
     const done=store("wallet.answered")||{}, qs=(w.questions||[]).filter(q=>!done[q.id]);
     if(qs.length)add("ask","var(--tent)",`${qs.length} charge${s(qs.length)} to check`,`Was ${qs[0].merchant} $${qs[0].amount.toFixed(2)} split?`,()=>{snoozed=false;manual=false;ask(w)});
     const E0=(w.ended||[])[0];
     if(w.freed&&E0)add("plus","var(--accent)",`${money(w.freed)} freed up`,`Was ${E0.name}. Choose where it goes`,()=>routeSheet(w,E0));
-    overOpen(w).forEach(n=>add("warn","var(--bad)",`${n.name} is ${money(n.over)} over`,"It comes out of your wallet",()=>needsPop(w)));
+    overOpen(w).forEach(n=>add("warn","var(--bad)",`${n.name} is ${money(n.over)} over`,"It comes out of your wallet",()=>needsPop(w,true)));
     const lo=w.needs_leftover;
-    if(lo&&!store("wallet.cashin."+lo.month))add("plus","var(--accent)",`${money(lo.amount)} left from groceries & gas`,`${lo.label}. Add it to your wallet?`,()=>needsPop(w));
+    if(lo&&!store("wallet.cashin."+lo.month))add("plus","var(--accent)",`${money(lo.amount)} left from groceries & gas`,`${lo.label}. Add it to your wallet?`,()=>needsPop(w,true));
     if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start)add("warn","var(--warn)",`Last paycheck went ${money(-w.rolled_over)} over`,"It comes out of this one",()=>overspendPop(w,true));
     const now=Date.now(), B=w.bills||{};
     [...((B.now&&B.now.items)||[]),...((B.next&&B.next.items)||[])].filter(b=>!b.paid&&!b.move&&+day(b.due)<=now+3*864e5&&+day(b.due)>=now-2*864e5)
       .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),`Due ${fmt(b.due)} · ${cents(b.amount)}`+(b.card?" · on a card":"")+(b.est?" · estimate":""),()=>goTo("bills",()=>flashRow("bills",b.what))));
     ((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(o.left==null?o.amount:o.left)>=0.5)
       .forEach(o=>add("plus","var(--accent)",o.who?`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`:`${cents(o.left==null?o.amount:o.left)} owed to you`,`${o.what} · send a request if you haven't`,showOwed));
-    (w.banks||[]).filter(b=>!b.ok).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer",null));
+    (w.banks||[]).filter(b=>!b.ok&&b.login!==false).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer. Tap to see its accounts",()=>goTo("accounts")));
     return out}
   // Taking him to the thing a notification is about (from the bell, or a Tracker phone alert):
   // open the screen, then point at the row.
@@ -1671,7 +1817,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   function showOwed(){goTo("spent",()=>{const it=document.querySelector('[data-view="spent"] [data-key="owed"]');if(!it)return;
     it.scrollIntoView({block:"center"});const r=it.getBoundingClientRect();
     it.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))})}
-  let pendingGo=null;
+  let pendingGo=null, storyEl=null;
   window.walletGo=t=>{if(!last){pendingGo=t;return}
     document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
     if(t==="ask"){snoozed=false;manual=false;ask(last)}
@@ -1705,13 +1851,13 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   function drawBills(w){
     const b=w.bills;$("t-bills-tile").hidden=!b;if(!b)return;
     const span=c=>`${fmt(c.from)} – ${fmt(c.to)}`;
-    $("t-bills").textContent=money(b.now.left)+" after";
+    $("t-bills").textContent=money(b.now.left)+" after";$("t-bills").classList.toggle("neg",b.now.left<-0.5);
     // One line per bill: date, what it is (with a short tag), amount. A row with more to say
     // (the credit cards) opens a second line when tapped.
     const row=(when,m,a,tag,cls,ac,more)=>{const r=el("div","row bl"+(cls?" "+cls:""));
       const n=el("div","m");n.append(el("span","nm",m));if(tag)n.append(el("span","tg",tag));
       r.append(el("div","dt",when||""),n,el("div","a"+(ac?" "+ac:""),a));
-      if(more){r.classList.add("tap");r.append(el("div","more",more));r.onclick=()=>r.classList.toggle("open")}
+      if(more){r.append(el("div","more",more));tap(r,()=>r.classList.toggle("open"))}
       return r};
     // Money coming in is green, money going out is red, paid bills are crossed off.
     const tone=n=>n<0?"out":"in", outTone=n=>n>0?"out":"in";
@@ -1736,6 +1882,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const N=b.now, L1=head($("bills-now"),"now","This pay cycle · "+span(N),N.left,"left after bills and cards",
       owed?`About ${money(N.left_if_owed)} once the ${money(owed)} owed to you comes in.`:"");
     L1.append(row("now",b.account,money(b.cash),"","",tone(b.cash)));
+    if(b.now.pay_coming)L1.append(row(short(N.from),"Paycheck","+"+money(b.now.pay_coming),"on its way","","in"));
     // All the cards as one bill: he pays them off together. Tap for each card.
     if(b.cards.length)L1.append(row("",`Credit cards`,out(b.card_total),`${b.cards.length} cards`,"",outTone(b.card_total),
       b.cards.map(c=>`${c.name} ${c.owe<0?"+"+money(-c.owe):money(c.owe)}`).join(" · ")));
@@ -1818,7 +1965,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
         r.append(bd,el("div","m",`${a.name} ··${a.mask}`),el("div","a"+(card&&a.balance<0?" in":""),(card&&a.balance<0?"+":"")+money(Math.abs(a.balance))));
         if(way.length)r.append(el("div","d way","On the way: "+way.join(" · ")));
         const info=[];if(a.pending&&a.pending.count)info.push(`Includes ${cents(a.pending.total)} pending (${a.pending.count})`);
-        if(a.as_of)info.push("Updated "+ago(a.as_of));if(info.length)r.append(el("div","d",info.join(" · ")));A.appendChild(r)})};
+        const bk=(w.banks||[]).find(b=>b.slug&&b.slug===bank&&b.seen);if(bk)info.push("Bank reported "+since(bk.seen));else if(a.as_of)info.push("Updated "+ago(a.as_of));if(info.length)r.append(el("div","d",info.join(" · ")));A.appendChild(r)})};
     kinds.forEach(([t,title])=>grp(title,w.accounts.filter(a=>a.type===t),t==="credit"));
     grp("Other",w.accounts.filter(a=>!known.includes(a.type)),false);
     const M=$("moves");M.innerHTML="";
@@ -1831,14 +1978,17 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // background). Quietly, and at most once every 50 minutes.
   function autoPull(w){
     let t=null,lastAt=0;try{t=localStorage.getItem("wallet.gh");lastAt=+localStorage.getItem("wallet.autopull")||0}catch(e){}
-    if(!t||Date.now()-new Date(w.updated)<3600e3||Date.now()-lastAt<50*60e3)return;
+    if(!t)return;
+    // An answer with no receipt yet goes again, without waiting for the numbers to get old.
+    const queue=outbox(), waiting=queue.some(a=>!a.sent||Date.now()-a.sent>12*60e3), gap=Date.now()-lastAt;
+    if(waiting?gap<5*60e3:(Date.now()-new Date(w.updated)<3600e3||gap<50*60e3))return;
     try{localStorage.setItem("wallet.autopull",String(Date.now()))}catch(e){}
-    const queue=store("wallet.queue")||[];
     fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
-      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:JSON.stringify(queue)}})})
-      .then(r=>{if(r.ok)store("wallet.queue",[])}).catch(()=>{});
+      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:wire(queue)}})})
+      .then(r=>{if(r.ok)markSent(queue)}).catch(()=>{});
   }
   $("refresh").onclick=load;
+  $("ch-find").oninput=e=>{chQ=e.target.value;chMax=40;if(last)drawCharges(last)};
   // Each section is its own screen; the phone's back button returns home.
   // The home screen is the big number and a menu; each item is its own screen, and the
   // phone's back button (or "‹ Money") returns home.
@@ -1881,22 +2031,31 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       set(v){
         if(v){if(node._closing||nativeHidden.get.call(node))return;
           if(calm){nativeHidden.set.call(node,true);return}
-          node._closing=true;const anims=out(node);
+          node._closing=true;node.style.pointerEvents="none";const anims=out(node);
           const done=()=>{clearTimeout(node._ct);if(node._closing){node._closing=false;nativeHidden.set.call(node,true)}anims.forEach(a=>a.cancel())};
           node._ct=setTimeout(done,450);  // in case the browser pauses animations (background tab)
           Promise.all(anims.map(a=>a.finished)).catch(()=>{}).then(done)}
-        else{if(node._closing){node._closing=false;clearTimeout(node._ct);node.getAnimations({subtree:true}).forEach(a=>a.cancel())}nativeHidden.set.call(node,false)}}})}
+        else{node.style.pointerEvents="";if(node._closing){node._closing=false;clearTimeout(node._ct);node.getAnimations({subtree:true}).forEach(a=>a.cancel())}nativeHidden.set.call(node,false)}}})}
   document.querySelectorAll(".sheet").forEach(n=>closeWithMotion(n,n=>{const c=n.querySelector(".card");
     return [n.animate([{opacity:1},{opacity:0}],{duration:220,easing:"ease",fill:"forwards"}),
       c?c.animate([{transform:"none"},{transform:"translateY(-18px) scale(.95)"}],{duration:220,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}):null].filter(Boolean)}));
   closeWithMotion($("toast"),n=>[n.animate([{opacity:1,transform:"translate(-50%,0)"},{opacity:0,transform:"translate(-50%,20px) scale(.92)"}],{duration:220,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"})]);
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(b.dataset.go)location.hash=b.dataset.go;else history.back()});
-  const putOff={sheet:"ask-later","mv-sheet":"mv-later","rt-sheet":"rt-later","nt-sheet":"nt-close"};
+  const putOff={sheet:"ask-later","mv-sheet":"mv-later","rt-sheet":"rt-later","nt-sheet":"nt-close","ch-sheet":"ch-close","os-sheet":"os-ok"};
+  const dismiss=n=>n.id==="nd-sheet"?ndLater():putOff[n.id]?$(putOff[n.id]).click():(n.hidden=true);
+  $("ch-close").onclick=()=>{$("ch-sheet").hidden=true};
+  // The Tracker app's back button asks this first: close whatever is on top, and say whether anything was.
+  window.walletBack=()=>{
+    if(storyEl){const s=storyEl.querySelector(".ssheet");(s&&!s.hidden?storyEl.querySelector(".sback"):storyEl.querySelector(".sx")).click();return true}
+    const x=document.querySelector("#sp-pop:not(.out) .pop-x");if(x){x.click();return true}
+    const n=[...document.querySelectorAll(".sheet")].find(n=>!n.hidden);if(n){dismiss(n);return true}
+    return false};
   document.querySelectorAll(".sheet").forEach(n=>{n.setAttribute("role","dialog");n.setAttribute("aria-modal","true");
     let down=null;n.addEventListener("pointerdown",e=>{down=e.target});
-    n.addEventListener("click",e=>{if(e.target===n&&down===n&&putOff[n.id])$(putOff[n.id]).click()})});
+    n.addEventListener("click",e=>{if(e.target===n&&down===n)dismiss(n)});
+    const q=n.querySelector(".q,.eyebrow");if(q&&q.id)n.setAttribute("aria-labelledby",q.id)});
   addEventListener("keydown",e=>{if(e.key!=="Escape")return;const x=document.querySelector(".pop-x");if(x){x.click();return}
-    const n=[...document.querySelectorAll(".sheet")].find(n=>!n.hidden);if(n&&putOff[n.id])$(putOff[n.id]).click()});
+    const n=[...document.querySelectorAll(".sheet")].find(n=>!n.hidden);if(n)dismiss(n)});
   $("paybar").onclick=openMoney;
   $("sp-mode").onchange=e=>{spMode=e.target.value;if(last){drawSpent(last);ringIn()}};
   document.querySelector("#home .hero").addEventListener("click",e=>{if(e.target.closest("#paybar,#owed,#pull,a,button"))return;openMoney()});
@@ -1910,30 +2069,38 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   $("pull").onclick=async()=>{if($("pull").classList.contains("spin"))return;spin(true);try{await pull()}finally{spin(false)}};
   $("acct-pull").onclick=()=>$("pull").click();
   async function pull(withAnswers){
-    const queue=store("wallet.queue")||[];
+    const queue=outbox();
     let t=null;try{t=localStorage.getItem("wallet.gh")}catch(e){}
     // A browser without the GitHub token can't ask the banks itself (the phone can): the button just loads the newest numbers.
     if(!t&&!withAnswers){await load();msg("Showing the newest numbers. Only your phone can ask the banks for a fresh check.");setTimeout(()=>msg(""),6000);return}
     if(!t){t=connect();if(!t)return}
     msg(withAnswers?"Saving your answers...":"Asking your banks to check for new charges...");
     const r=await fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
-      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:JSON.stringify(queue),live:withAnswers?"":"1"}})}).catch(()=>null);
-    if(r&&r.ok){store("wallet.queue",[]);if(withAnswers)toast("Sent to Claude ✓")}
-    else if(withAnswers)toast("Couldn't send yet. It'll try again.");
+      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:wire(queue),live:withAnswers?"":"1"}})}).catch(()=>null);
+    if(r&&r.ok){markSent(queue);if(withAnswers)toast("Sent to Claude ✓")}
+    else if(withAnswers)toast("Saved here. It'll send again soon.");
     if(!r||!r.ok){if(r&&r.status===401){try{localStorage.removeItem("wallet.gh")}catch(e){}}msg("Couldn't start it"+(r?" ("+r.status+")":"")+". Tap again to retry.");return}
-    const before=await fetch("wallet.enc?t="+Date.now(),{cache:"no-store"}).then(x=>x.text()).catch(()=>"");
+    let before=await fetch("wallet.enc?t="+Date.now(),{cache:"no-store"}).then(x=>x.text()).catch(()=>"");
     msg(withAnswers?"Pulling... about 1-2 minutes.":"Checking the banks... about 2 minutes.");
     for(let i=0;i<20;i++){await new Promise(z=>setTimeout(z,15000));
       const now=await fetch("wallet.enc?t="+Date.now(),{cache:"no-store"}).then(x=>x.text()).catch(()=>before);
-      if(now!==before){await load();msg("Up to date.");setTimeout(()=>msg(""),4000);return}}
-    msg("Still running. Tap Refresh in a minute.");
+      if(now!==before){before=now;await load();
+        // Another run may have finished first: keep waiting for the one that has his answers.
+        if(withAnswers&&outbox().some(a=>queue.some(q=>q.rid===a.rid)))continue;
+        const c=!withAnswers&&(last.banks||[]).find(b=>b.slug==="chase"&&b.seen);msg(withAnswers?"Saved.":"Up to date."+(c?` Chase last reported ${since(c.seen)}.`:""));setTimeout(()=>msg(bankTrouble(last)),5000);return}}
+    msg(withAnswers?"Still saving. It keeps trying on its own.":"Still running. Tap the round arrow again in a minute.");
   }
   // Pull down from the top of the page to do the same as the refresh button.
-  let y0=null;
-  addEventListener("touchstart",e=>{y0=scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
-  addEventListener("touchmove",e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;
-    if(dy>90){y0=null;$("pull").click()}},{passive:true});
-  addEventListener("touchend",()=>{y0=null},{passive:true});
+  // Not while a pop-up or the Story is open: there, a downward drag is just scrolling back up.
+  let y0=null, x0=0, far=0;const PULL=110, ptr=$("ptr");
+  const ptrGo=(d,on)=>{ptr.hidden=!on;if(on){ptr.style.transform=`translateY(${Math.min(d*.6,72)-20}px) rotate(${d>=PULL?180:0}deg)`;ptr.classList.toggle("go",d>=PULL)}};
+  addEventListener("touchstart",e=>{far=0;const t=e.touches[0];
+    y0=scrollY<=0&&e.touches.length===1&&!document.querySelector(".story,.pop,.sheet:not([hidden])")&&!e.target.closest("input,textarea,select,.chips,.months")?t.clientY:null;x0=t.clientX},{passive:true});
+  addEventListener("touchmove",e=>{if(y0===null)return;const t=e.touches[0];far=t.clientY-y0;
+    if(e.touches.length>1||scrollY>0||Math.abs(t.clientX-x0)>Math.max(far,24)){y0=null;ptrGo(0,false);far=0;return}
+    ptrGo(far,far>16)},{passive:true});
+  addEventListener("touchend",()=>{const go=y0!==null&&far>=PULL;y0=null;far=0;ptrGo(0,false);if(go)$("pull").click()},{passive:true});
+  addEventListener("touchcancel",()=>{y0=null;far=0;ptrGo(0,false)},{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load()});
   setInterval(()=>{if(document.visibilityState==="visible")load()},300000);
 
@@ -2018,20 +2185,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   // What's inside one stop, for the details panel: lines of [label, value, note?] and lists of items.
   function storyDetail(s,w,S){
     const D={rows:[],lists:[],note:""}, E=w.needs_env, sign=v=>(v<0?"−":"+")+cents(v);
-    const acct=mask=>{const a=(w.accounts||[]).find(a=>a.mask===mask);return a?`${a.name} ··${mask}`:mask?`Card ··${mask}`:""};
-    const chargeRows=t=>{
-      D.rows.push(["Charged",cents(t.amount)+(t.amount>0?" in":"")]);
-      D.rows.push(["Date",fmt(t.date)+(t.posted&&t.posted!==t.date?` (posted ${fmt(t.posted)})`:"")]);
-      if(t.mask)D.rows.push(["Paid with",acct(t.mask)]);
-      D.rows.push(["Status",t.pending?"Pending at the bank (already counts)":"Posted"]);
-      D.rows.push(["Category",catOf(t)]);
-      if(t.tip)D.rows.push(["Tip estimate",cents(t.tip),"Added until the final amount posts"]);
-      if(t.back)D.rows.push(["Paid back",cents(t.back)]);
-      if(t.back_due)D.rows.push(["Still owed",cents(t.back_due)+(t.back_who?` by ${t.back_who}`:"")]);
-      if(t.raw&&t.raw.toLowerCase()!==String(t.merchant).toLowerCase())D.rows.push(["Bank's description",t.raw]);
-      if(t.note)D.rows.push(["Your note",t.note]);
-    };
-    if(s.t&&s.k!=="ghost"){chargeRows(s.t);
+    if(s.t&&s.k!=="ghost"){D.rows.push(...chargeFacts(s.t,w));
       if(s.k==="env")D.note="Groceries and gas are paid from their own money set aside on payday, so this doesn't change your balance.";
       else D.rows.push(["Comes off your balance",cents(Math.abs(s.amt))]);
       return D}
@@ -2088,7 +2242,6 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
       D.note=`Next paycheck ${fmt(w.next_payday)}.`;return D}
     D.rows.push(["Amount",sign(s.amt)],["Date",fmt(s.date)]);return D;
   }
-  let storyEl=null;
   function openStory(w){
     if(storyEl)storyEl.remove();
     const S=storyStops(w), STEP=118, TOP=150, NS="http://www.w3.org/2000/svg", calm2=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2179,6 +2332,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   }
   $("story-btn").onclick=()=>{if(last)openStory(last)};
   load();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});  // opens with no signal
 })();
 </script>
 </body>

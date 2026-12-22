@@ -99,6 +99,9 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
     # Claude's corrections after reading his notes: {"answer_for": <Plaid id>, "share": .., "who": .., "what": ..}
     fixes = {a["answer_for"]: a for a in asks if a.get("answer_for")}
     asks = [a for a in asks if not a.get("answer_for")]
+    # A charge someone already has a request on is settled by that request: answering "split" for it
+    # in the app too must not ask for the same half twice (the Dec 16 In-N-Out did).
+    asked = {r["pid"] for a in asks if not a.get("card") for r in _charges_for(conn, a.get("for"))}
     # Charges he answered "split" in the app: half is owed, tip estimate included
     # until the charge posts with the real tip.
     for r in conn.execute(
@@ -110,6 +113,8 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
             " WHERE ans.answer = 'split'"):
         r = dict(r)
         fix = fixes.get(r["pid"], {})
+        if r["pid"] in asked and not fix:
+            continue
         if fix.get("share") is not None:
             r["share"] = fix["share"]
         r["who"] = fix.get("who", r["who"])
@@ -319,6 +324,14 @@ def answer(raw: str) -> None:
     db.migrate()
     with db.connect() as conn:
         for a in given if isinstance(given, list) else []:
+            # The page keeps each answer and sends it again until it sees its receipt in the
+            # snapshot, so a run that GitHub cancels can't lose one. A receipt also means done:
+            # the same answer arriving twice is only applied once.
+            rid = str(a.get("rid") or "")[:40] if isinstance(a, dict) else ""
+            if rid:
+                if conn.execute("SELECT 1 FROM receipts WHERE rid = ?", (rid,)).fetchone():
+                    continue
+                conn.execute("INSERT INTO receipts (rid) VALUES (?)", (rid,))
             if isinstance(a, dict) and a.get("answer") == "route":
                 cid = str(a.get("id", ""))[:40]
                 note = str(a.get("note") or "").strip()[:500] or None
@@ -418,7 +431,8 @@ def snapshot(conn, today: date) -> dict:
     notes_by_pid = {r[0]: r[1] for r in conn.execute(
         "SELECT t.plaid_transaction_id, n.note FROM transaction_notes n JOIN transactions t ON t.id = n.transaction_id"
         " WHERE n.note IS NOT NULL AND TRIM(n.note) <> ''")}
-    charges = [{
+    def entry(r):
+        return {
         "id": r["pid"],
         "merchant": label(r)[0],
         "amount": round(float(r["amount"]), 2),
@@ -438,7 +452,25 @@ def snapshot(conn, today: date) -> dict:
         "mask": r.get("mask"),  # which card or account it was on
         "posted": r.get("posted"),
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
-    } for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
+        }
+
+    charges = [entry(r) for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
+    # The Charges screen's search: everything bought in the last four months, bills included. "x" marks
+    # what doesn't come out of spending money. Transfers and card payments aren't purchases.
+    have, history = {c["id"] for c in charges}, []
+    for r in sorted(wallet._rows(conn, today - timedelta(days=120), today + timedelta(days=1)),
+                    key=lambda r: (r["date"], r.get("seen") or ""), reverse=True):
+        spends = wallet._is_spending(r)
+        if r["pid"] in have or not r["pid"] or not (spends or (
+                float(r["amount"]) < 0 and not r["is_transfer"] and r["transfer_kind"] not in ("card_payment", "self_transfer"))):
+            continue
+        have.add(r["pid"])
+        e = {k: v for k, v in entry(r).items() if v not in (None, 0, 0.0, False, "") and k != "icon"}
+        e["merchant"] = re.sub(r"(?i)^(zelle payment (?:to|from) .*?)\s+\w*\d{4,}\w*$", r"\1", e["merchant"])
+        for k, same in (("posted", "date"), ("raw", "merchant")):  # nothing new to say
+            if e.get(k) == e[same]:
+                e.pop(k)
+        history.append({**e, "amount": round(float(r["amount"]), 2), **({} if spends else {"x": True})})
 
     period = [r for r in counted if r["date"] >= start.isoformat() and not wallet._counts_as_payback(r)]
     ask_from = max(wallet.SPLIT_ASK_FROM, today - timedelta(days=14)).isoformat()
@@ -487,14 +519,29 @@ def snapshot(conn, today: date) -> dict:
             "show": today <= wallet.FUND_SHOW_UNTIL}
 
     banks = [dict(r) for r in conn.execute(
-        "SELECT institution_name AS name, status, last_sync_at, last_sync_error FROM items")]
+        "SELECT institution_name AS name, status, last_sync_at, last_sync_error, bank_seen_at FROM items")]
     flight = wallet.in_flight_adjust(conn, today)
+    bills = wallet.upcoming_bills(conn, today, s, (owing or {}).get("total", 0.0))
+    # Payday morning: the new cycle's bills are up but the deposit may not have reached Plaid. Count it.
+    if today <= start + timedelta(days=5) and not _paycheck(conn, start):
+        pay = bills["next"]["paycheck"]
+        bills["now"]["pay_coming"] = pay
+        for part in ("now", "next"):
+            for k in ("left", "left_if_owed"):
+                bills[part][k] = round(bills[part][k] + pay, 2)
+    to_move = wallet.money_moves(conn, today)
+    cover = wallet.checking_cover(conn, today, bills, to_move)
+    to_move += cover.pop("moves")
     return {
         **s,
         "today": today.isoformat(),
         "spent_today": cost([r for r in counted if r["date"] == today.isoformat()]),
         "spent_3d": cost([r for r in counted if r["date"] >= three.isoformat()]),
         "charges": charges,
+        "history": history,
+        # Answers this run has: the page can stop sending these.
+        "got": [r[0] for r in conn.execute("SELECT rid FROM receipts WHERE at >= datetime('now', '-14 days')")],
+        "cover": cover,
         "needs": needs,
         "accounts": [{"name": wallet.NICKNAMES.get(r["mask"], r["name"]), "mask": r["mask"], "type": r["type"],
                       "bank": bank_slug(r["bank"]),
@@ -525,10 +572,10 @@ def snapshot(conn, today: date) -> dict:
         "calendar": wallet.money_calendar(conn, today),
         "needs_from": wallet.NEEDS_FROM.isoformat(),
         "owed": owing,
-        "bills": wallet.upcoming_bills(conn, today, s, (owing or {}).get("total", 0.0)),
+        "bills": bills,
         "budget": wallet.monthly_budget(conn, today),
         "paychecks": wallet.paycheck_flow(conn, today),
-        "to_move": wallet.money_moves(conn, today),
+        "to_move": to_move,
         "paycheck": _paycheck(conn, start),
         # Even bills (his rule, Nov 28): this paycheck's halves, set aside on payday.
         "even": {"era": start >= wallet.EVEN_FROM,
@@ -539,7 +586,11 @@ def snapshot(conn, today: date) -> dict:
                           + ([{"what": "Bills money for December", "amount": wallet.EVEN_START_BILLS}]
                              if start == wallet.EVEN_START else [])},
         "questions": questions,
-        "banks": [{"name": b["name"], "ok": b["status"] == "healthy"} for b in banks],
+        # "login" needs him to sign in to the bank again; anything else is a hiccup the next run retries.
+        "banks": [{"name": b["name"], "slug": bank_slug(b["name"]), "ok": b["status"] == "healthy", "seen": b["bank_seen_at"],
+                   **({} if b["status"] == "healthy" else {"login": bool(re.match(
+                       r"ITEM_LOGIN_REQUIRED|PENDING_|ACCESS_NOT_GRANTED|USER_PERMISSION|ITEM_NOT_FOUND", b["last_sync_error"] or ""))})}
+                  for b in banks],
         "updated": datetime.now(HOME).isoformat(timespec="seconds"),
     }
 

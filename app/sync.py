@@ -161,6 +161,9 @@ def sync_item(item_row, live: bool = False) -> dict:
                 f"({health['error_code']})"
             )
 
+        if health.get("bank_seen"):
+            conn.execute("UPDATE items SET bank_seen_at = ? WHERE id = ?", (str(health["bank_seen"]), item_row["id"]))
+
         # An investments-only connection (Fidelity) has no transactions to pull; it
         # only refreshes balances below.
         bank = "transactions" in health.get("products", {"transactions"})

@@ -130,10 +130,14 @@ def get_item_status(access_token: str) -> dict:
     """
     from plaid.model.item_get_request import ItemGetRequest
 
-    item = client().item_get(ItemGetRequest(access_token=access_token)).to_dict()["item"]
+    res = client().item_get(ItemGetRequest(access_token=access_token)).to_dict()
+    item = res["item"]
     err = item.get("error") or {}
+    seen = ((res.get("status") or {}).get("transactions") or {}).get("last_successful_update")
     return {
         "healthy": not err,
+        # When Plaid last heard from the bank itself, which can be hours before our own sync.
+        "bank_seen": seen.isoformat() if hasattr(seen, "isoformat") else seen,
         "error_code": err.get("error_code"),
         "error_message": err.get("error_message"),
         "products": {str(p) for p in (item.get("products") or []) + (item.get("billed_products") or [])},

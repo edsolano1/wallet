@@ -166,6 +166,8 @@ _LATER_COLUMNS = {
         "logo_url": "TEXT",
         "cat_icon": "TEXT",
     },
+    # When Plaid last heard from the bank itself (last_sync_at is only when we last asked Plaid).
+    "items": {"bank_seen_at": "TEXT"},
     "answers": {"note": "TEXT", "share": "REAL", "note_done": "INTEGER NOT NULL DEFAULT 0", "reply": "TEXT"},
 }
 
@@ -200,6 +202,12 @@ CREATE TABLE IF NOT EXISTS transaction_notes (
     tag            TEXT,
     note           TEXT,
     updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- One row per answer the page sent, so it can stop resending and nothing counts twice.
+CREATE TABLE IF NOT EXISTS receipts (
+    rid TEXT PRIMARY KEY,
+    at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 -- His answers to "was this split?", keyed by Plaid's id so they survive a pending
