@@ -1011,7 +1011,7 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   const catOf=t=>(t.category||"Other").split(" · ")[0];
   const catColor=(()=>{const seen={};let n=0;return c=>CAT[c]||(seen[c]=seen[c]||SPARE[n++%SPARE.length])})();
 
-  const exactly=n=>Math.abs(n%1)<0.005?money(n):(n<0?"−":"")+cents(n);  // $542, but $103.01
+  const exactly=n=>Math.abs(n%1)<0.005?money(n):(n<0?"−":"")+cents(n);  // whole dollars, cents only when there are some
   const cents=n=>"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   // What a line really cost him: a charge less the paybacks tied to it; money in less the
   // part of it that's already shown on a charge.

@@ -100,7 +100,7 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
     fixes = {a["answer_for"]: a for a in asks if a.get("answer_for")}
     asks = [a for a in asks if not a.get("answer_for")]
     # A charge someone already has a request on is settled by that request: answering "split" for it
-    # in the app too must not ask for the same half twice (the Dec 16 In-N-Out did).
+    # in the app too must not ask for the same half twice.
     asked = {r["pid"] for a in asks if not a.get("card") for r in _charges_for(conn, a.get("for"))}
     # Charges he answered "split" in the app: half is owed, tip estimate included
     # until the charge posts with the real tip.
