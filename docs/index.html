@@ -2378,13 +2378,17 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       if(t.back_due>=0.5){const who=t.back_who||"Someone",a2=Math.abs(t.amount),half=Math.abs(t.back_due*2-a2)<1||Math.abs(t.back_due*2-a2-(t.tip||0))<1;
         ghosts+=t.back_due;S.push({k:"ghost",date:t.date,what:`${who}'s ${half?"half":"share"} still missing`,sub:`For ${t.merchant} · already counted`,amt:t.back_due,t,who})}
     });
+    // Sent back, refund not here yet: stays in the story until it lands or he settles it in Returns (his ask, Dec 23).
+    // Only shown, never counted: the money joins the balance when it really comes in.
+    returnsNow(w).filter(r=>r.state==="wait").forEach(r=>S.push({k:"wait",date:r.sent&&r.sent>=w.period_start&&r.sent<=w.today?r.sent:w.today,what:`${r.store} refund ${r.late?"is late":"on the way"}`,
+      sub:`${r.what} · not counted yet`,amt:r.amount,pic:sicon(retIcon(r),"var(--slate)"),r}));
     if(E&&E.over>0.005)S.push({k:"out",key:"envover",date:w.today,what:"Over on groceries & gas",sub:"Going over comes out of spending money",amt:-E.over,c:"var(--warn)",pic:sicon("cart","var(--warn)")});
     if(E&&E.cashin>0.005)S.push({k:"in",key:"envleft",date:w.period_start,what:"Groceries & gas leftover",sub:"Last paycheck's, added to spending money",amt:E.cashin,c:"var(--teal)",pic:sicon("cart","var(--teal)")});
     // Owed money not tied to a charge here still counts, like the big number on the home screen.
     const owed=(w.owed&&w.owed.total)||0, rest=owed-ghosts;
     if(rest>=0.5)S.push({k:"ghost",date:w.today,what:"Still owed to you",sub:"From before this paycheck · already counted",amt:rest});
     // It has to end on the home screen's number. Anything the stops above can't explain gets its own line.
-    const sum=S.reduce((v,s)=>s.k==="start"||s.k==="mark"?s.set:s.k==="env"?v:v+(s.amt||0),0), off=w.left+owed-sum;
+    const sum=S.reduce((v,s)=>s.k==="start"||s.k==="mark"?s.set:s.k==="env"||s.k==="wait"?v:v+(s.amt||0),0), off=w.left+owed-sum;
     if(Math.abs(off)>=0.5)S.push({k:off>0?"in":"out",key:"off",date:w.today,what:"Other changes",sub:"Small differences from pending charges",amt:off,pic:sicon("cash","var(--slate)")});
     S.push({k:"end",date:w.today,what:"Left to spend",sub:"Through today",amt:null,pic:sicon("flag","var(--accent)")});
     S.m=m;S.span=span;
@@ -2402,6 +2406,9 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       return D}
     if(s.list){D.lists.push({title:"What's in it",items:s.list.map(x=>({what:x.what,sub:catOf(x.t)+(x.p?" · pending":"")+(x.amt>0?" · refund":""),amt:(x.amt>0?"+":"−")+cents(x.amt),pic:x}))});
       D.note="Groceries and gas are paid from their own money set aside on payday, so these don't change your balance.";return D}
+    if(s.k==="wait"){const r=s.r;
+      D.rows.push(["Item",r.what],["Sent back",r.sent?fmt(r.sent):"Yes"],["Goes to",r.to||r.card||"Your card"]);if(r.bought)D.rows.push(["Bought",fmt(r.bought)]);
+      D.note=(r.note?r.note+" ":"")+"It isn't in your balance yet. This card goes away once the refund lands or you mark it in Returns.";return D}
     if(s.k==="ghost"){
       const items=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(!s.who||o.who===s.who));
       if(s.t)D.rows.push(["For",`${s.t.merchant}, ${fmt(s.t.date)}, ${cents(s.t.amount)}`]);
@@ -2467,12 +2474,12 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     days.forEach(d=>{
       const all=rest.filter(s=>s.date===d&&!dayless.includes(s)), env=all.filter(s=>s.k==="env"), own1=all.filter(s=>s.k!=="env");
       const one=env.length>1?[{k:"env",date:d,what:"Groceries & gas",sub:`${env.length} charges, from their own money`,amt:env.reduce((a,s)=>a+s.amt,0),p:env.some(s=>s.p),pic:sicon("cart","var(--teal)"),list:env}]:env;
-      const real=own1.filter(s=>s.k!=="ghost");
+      const real=own1.filter(s=>s.k!=="ghost"&&s.k!=="wait");
       add({date:d,week:wk(d),title:day(d).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}),total:real.reduce((a,s)=>a+s.amt,0),moved:real.length>0,
         out:real.reduce((a,s)=>a-Math.min(s.amt,0),0),bal:true},[...own1,...one])});
     add({end:true},[S[S.length-1]]);
     const steps=G.flatMap(g=>g.steps);let run=0;
-    steps.forEach(s=>{s.before=run;if(s.k==="start"||s.k==="mark")run=s.set;else if(s.k!=="env"&&s.k!=="end")run+=s.amt||0;s.after=run});
+    steps.forEach(s=>{s.before=run;if(s.k==="start"||s.k==="mark")run=s.set;else if(s.k!=="env"&&s.k!=="wait"&&s.k!=="end")run+=s.amt||0;s.after=run});
     steps[0].before=steps[0].after;
     // A few things worth pointing out, one of each at most.
     const D=G.filter(g=>g.date), spent=D.filter(g=>g.out>0.5), outs=steps.filter(s=>s.k==="out"&&s.t);
@@ -2504,12 +2511,13 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const picOf=(s,cls)=>{const p=el("span","spic"+(cls?" "+cls:""));
       const mono=()=>{p.className="spic mono"+(cls?" "+cls:"");p.innerHTML="";p.textContent=(s.what||"?").replace(/[^A-Za-z0-9]/g,"").charAt(0).toUpperCase()||"$"};
       if(s.k==="ghost"){p.classList.add("ghost");p.innerHTML=sicon("cash").svg;return p}
+      if(s.k==="wait"){p.classList.add("ghost");p.innerHTML=s.pic.svg;return p}
       if(s.bank){p.append(bankBadge(s.bank));return p}
       const tile=()=>{p.innerHTML=s.pic.svg;p.style.background=s.pic.bg;p.style.borderColor="transparent"}, other=()=>s.t?(s.pic=sicon(catIcon(catOf(s.t)),catColor(catOf(s.t))),tile()):s.pic?tile():mono();
       if(!s.img){if(s.pic)tile();else mono();return p}
       const im=document.createElement("img");im.alt="";im.decoding="async";im.referrerPolicy="no-referrer";im.onerror=other;im.src=s.img;p.append(im);return p};
     const amtText=s=>s.k==="start"||s.k==="mark"||s.k==="end"?money(s.after):(s.amt>0?"+":"−")+cents(Math.abs(s.amt));
-    const amtCls=s=>s.k==="start"||s.k==="mark"||s.k==="end"?"fg":s.k==="ghost"||s.k==="env"?"side":s.amt>0?"in":"out";
+    const amtCls=s=>s.k==="start"||s.k==="mark"||s.k==="end"?"fg":s.k==="ghost"||s.k==="env"||s.k==="wait"?"side":s.amt>0?"in":"out";
     const signed=n=>(n<0?"−":"+")+cents(n), big=Math.max(50,w.allowance*0.1);
 
     // Details panel: slides up from the bottom, so it's in reach of a thumb.
@@ -2523,7 +2531,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       const hd=el("div","shd"), ht=el("div","sht"), cx=el("button","sx");hd.append(picOf(s,"lg"));ht.append(el("div","shw",s.what),el("div","shs",`${fmt(s.date)} · ${s.sub}`));
       cx.type="button";cx.setAttribute("aria-label","Close details");cx.innerHTML=x.innerHTML;cx.onclick=closeSheet;hd.append(ht,cx);sheet.append(hd);
       const bal=el("div","sbal");
-      if(s.k==="start"||s.k==="mark"||s.k==="env")bal.append(el("span",null,s.k==="env"?"Balance, no change":"Balance"),el("b",null,money(s.after)));
+      if(s.k==="start"||s.k==="mark"||s.k==="env"||s.k==="wait")bal.append(el("span",null,s.k==="env"||s.k==="wait"?"Balance, no change":"Balance"),el("b",null,money(s.after)));
       else bal.append(el("span",null,"Balance"),el("span","sbx",money(s.before)),el("b",amtCls(s),amtText(s)),el("span","sbx","→"),el("b",null,money(s.after)));
       sheet.append(bal);
       if(D.rows.length){const dl=el("div","srows");D.rows.forEach(([k,v,n])=>{const r=el("div","srw");r.append(el("span",null,k),el("b",null,v));if(n)r.append(el("small",null,n));dl.append(r)});sheet.append(dl)}
@@ -2538,7 +2546,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       if(g.end){track.append(g.el=g.steps[0].el=ending(w,T[N-1],T,close,()=>play(true)));return}
       const C=g.el=el("section","sg"+(g.key?" key":""));
       if(!g.one){const h=g.head=el("div","sgh");h.append(el("b",null,g.title),el("span",null,g.date&&!g.moved?"No change":signed(g.total)));if(g.chip){const c=el("div","chip");c.append(el("i",null,g.chip));h.append(c)}C.append(h)}
-      g.steps.forEach(s=>{const lg=g.one&&s.key!=="envleft", b=s.el=el("button","sr"+(lg?" lg":(s.k==="out"||s.k==="in")&&Math.abs(s.amt)>=big?" mid":"")+(s.k==="ghost"?" ghost":"")), t=el("span"), n=el("span","sw",s.what);b.type="button";
+      g.steps.forEach(s=>{const lg=g.one&&s.key!=="envleft", b=s.el=el("button","sr"+(lg?" lg":(s.k==="out"||s.k==="in")&&Math.abs(s.amt)>=big?" mid":"")+(s.k==="ghost"||s.k==="wait"?" ghost":"")), t=el("span"), n=el("span","sw",s.what);b.type="button";
         if(s.p){const p=el("span","pb","P");p.title="Pending: it already counts";p.setAttribute("aria-label","pending");n.append(p)}
         t.append(n);if(s.sub)t.append(el("small",null,s.sub));if(s.chip)t.append(el("span","chip",s.chip));
         b.append(picOf(s,lg?"lg":""),t,el("span","sa "+amtCls(s),amtText(s)));b.onclick=()=>openSheet(s,b);C.append(b)});
@@ -2649,6 +2657,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const top=m.spend.slice(0,3).map(([k,v])=>`${k} ${money(v)}`), got=(w.charges||[]).filter(t=>t.date>=w.period_start&&t.amount>0&&t.linked>0).reduce((a,t)=>a+t.linked,0);
     if(top.length)E.append(el("p",null,"Most of it: "+top.join(", ")+"."));
     if(got>=1)E.append(el("p",null,`People sent back ${cents(got)} for their share.`));
+    const coming=T.filter(x=>x.k==="wait").reduce((n,x)=>n+x.amt,0);if(coming>=0.5)E.append(el("p",null,`Refunds still on the way: ${cents(coming)}. Not counted until the money lands.`));
     if(w.tip_estimate>=1)E.append(el("p",null,`Includes ${cents(w.tip_estimate)} in estimated tips on pending charges.`));
     const b=el("div","fb"), ok=el("button","main","Done"), re=el("button",null,"Play again");[ok,re].forEach(n=>n.type="button");ok.onclick=done;re.onclick=again;b.append(ok,re);E.append(b);return E}
   $("story-btn").onclick=()=>{if(last)openStory(last)};
