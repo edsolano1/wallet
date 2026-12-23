@@ -598,6 +598,7 @@ def snapshot(conn, today: date) -> dict:
         # Answers this run has: the page can stop sending these.
         "got": [r[0] for r in conn.execute("SELECT rid FROM receipts WHERE at >= datetime('now', '-14 days')")],
         "cover": cover,
+        "cushion": wallet.cushion(today),  # money he's holding back: shown, never spendable
         "needs": needs,
         "accounts": [{"name": wallet.NICKNAMES.get(r["mask"], r["name"]), "mask": r["mask"], "type": r["type"],
                       "bank": bank_slug(r["bank"]),
