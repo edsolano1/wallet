@@ -205,6 +205,30 @@ CREATE TABLE IF NOT EXISTS transaction_notes (
 );
 
 -- One row per answer the page sent, so it can stop resending and nothing counts twice.
+-- What he marked by hand: a bill he paid or skipped, where a return stands, and charges he's returning.
+CREATE TABLE IF NOT EXISTS bill_marks (
+    what       TEXT NOT NULL,
+    due        TEXT NOT NULL,
+    how        TEXT NOT NULL CHECK (how IN ('paid','skip')),
+    marked_on  TEXT NOT NULL,
+    PRIMARY KEY (what, due)
+);
+CREATE TABLE IF NOT EXISTS return_marks (
+    id         TEXT PRIMARY KEY,
+    state      TEXT NOT NULL CHECK (state IN ('send','sent','kept','back')),
+    marked_on  TEXT NOT NULL
+);
+-- Its own copy of the charge, because a pending charge gets a new id when it posts.
+CREATE TABLE IF NOT EXISTS returns_added (
+    id         TEXT PRIMARY KEY,
+    what       TEXT NOT NULL,
+    amount     REAL NOT NULL,
+    bought     TEXT NOT NULL,
+    mask       TEXT,
+    logo       TEXT,
+    by_date    TEXT,
+    added_on   TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS receipts (
     rid TEXT PRIMARY KEY,
     at  TEXT NOT NULL DEFAULT (datetime('now'))

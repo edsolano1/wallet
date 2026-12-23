@@ -78,6 +78,9 @@ def _store(conn, tx: dict, accounts: dict) -> bool:
             # His answer follows the charge from pending to posted.
             conn.execute("UPDATE answers SET plaid_transaction_id = ? WHERE plaid_transaction_id = ?",
                          (tx["transaction_id"], pending_ref))
+            # So does a return he added from it.
+            for t in ("returns_added", "return_marks"):
+                conn.execute(f"UPDATE OR REPLACE {t} SET id = ? WHERE id = ?", (tx["transaction_id"], pending_ref))
             conn.execute(
                 "DELETE FROM transactions WHERE plaid_transaction_id = ?", (pending_ref,)
             )

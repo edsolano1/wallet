@@ -310,6 +310,50 @@ def notes() -> None:
         NOTES_SEEN.write_text(json.dumps(sorted(seen | {f'{r["id"]}|{r["note"]}' for r in rows})))
 
 
+BILL_MARKS = {"bill_paid": "paid", "bill_skip": "skip", "bill_open": None}
+RETURN_MARKS = {"return_send": "send", "return_sent": "sent", "return_kept": "kept", "return_back": "back"}
+
+
+def _day(s) -> str | None:
+    try:
+        return date.fromisoformat(str(s)).isoformat()
+    except ValueError:
+        return None
+
+
+def _mark(conn, a: dict) -> bool:
+    """The things he marks by hand: a bill, a return, or taking back a split answer. True when it was one."""
+    kind, key, today = a.get("answer"), str(a.get("id") or "")[:120], datetime.now(HOME).date().isoformat()
+    if kind == "undo":  # the question comes back, and nothing is owed on it
+        conn.execute("DELETE FROM answers WHERE plaid_transaction_id = ?", (key,))
+    elif kind in BILL_MARKS:
+        what, _, due = key.rpartition("|")
+        if what in {b["what"] for b in wallet.BILLS + wallet.OTHER_BILLS} and _day(due):
+            conn.execute("DELETE FROM bill_marks WHERE what = ? AND due = ?", (what, due))
+            if BILL_MARKS[kind]:
+                conn.execute("INSERT INTO bill_marks (what, due, how, marked_on) VALUES (?, ?, ?, ?)", (what, due, BILL_MARKS[kind], today))
+    elif kind in RETURN_MARKS:
+        added = conn.execute("SELECT 1 FROM returns_added WHERE id = ?", (key,)).fetchone()
+        if added or key in {r["id"] for r in wallet.RETURNS}:
+            conn.execute("INSERT INTO return_marks (id, state, marked_on) VALUES (?, ?, ?)"
+                         " ON CONFLICT(id) DO UPDATE SET state = excluded.state, marked_on = excluded.marked_on",
+                         (key, RETURN_MARKS[kind], today))
+    elif kind == "return_add":
+        t = conn.execute("SELECT COALESCE(t.merchant_name, t.name) AS what, -t.amount AS amount, COALESCE(t.authorized_date, t.date) AS day,"
+                         " a.mask, t.logo_url FROM transactions t JOIN accounts a ON a.id = t.account_id"
+                         " WHERE t.plaid_transaction_id = ? AND t.amount < 0", (key,)).fetchone()
+        if t:
+            part = a.get("amount")  # only some of the order is going back
+            back = float(part) if isinstance(part, (int, float)) and 0 < part <= t["amount"] else t["amount"]
+            conn.execute("INSERT INTO returns_added (id, what, amount, bought, mask, logo, by_date, added_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                         " ON CONFLICT(id) DO UPDATE SET by_date = excluded.by_date, amount = excluded.amount",
+                         (key, t["what"], round(back, 2), t["day"], t["mask"], t["logo_url"], _day(a.get("by")), today))
+            conn.execute("DELETE FROM return_marks WHERE id = ?", (key,))  # adding one again starts it over
+    else:
+        return False
+    return True
+
+
 def answer(raw: str) -> None:
     """
     Store answers sent from the page: a JSON list of {"id", "answer", "who"?, "note"?}.
@@ -361,6 +405,8 @@ def answer(raw: str) -> None:
                 if amount is not None:
                     conn.execute("INSERT OR IGNORE INTO needs_cashins (month, answer, amount, answered_on) VALUES (?, ?, ?, ?)",
                                  (key, a["answer"][6:], amount, today.isoformat()))
+                continue
+            if isinstance(a, dict) and _mark(conn, a):
                 continue
             if not isinstance(a, dict) or a.get("answer") not in ("split", "solo", "settled", "note"):
                 continue
@@ -434,6 +480,8 @@ def snapshot(conn, today: date) -> dict:
         why = paid_for.get(r["pid"])
         return f"Zelle from {m.group(1).title()}", "Paid back · " + (" + ".join(why) if why else "what for? tell Claude")
 
+    said = {r["pid"]: {"a": r["answer"], **({"share": r["share"]} if r["share"] else {})} for r in conn.execute(
+        "SELECT plaid_transaction_id AS pid, answer, share FROM answers")}
     notes_by_pid = {r[0]: r[1] for r in conn.execute(
         "SELECT t.plaid_transaction_id, n.note FROM transaction_notes n JOIN transactions t ON t.id = n.transaction_id"
         " WHERE n.note IS NOT NULL AND TRIM(n.note) <> ''")}
@@ -457,6 +505,7 @@ def snapshot(conn, today: date) -> dict:
         "raw": r.get("raw_name"),  # the bank's own line, for the story's details
         "mask": r.get("mask"),  # which card or account it was on
         "posted": r.get("posted"),
+        "ans": said.get(r["pid"]),  # how he answered "was it split?", so he can take it back
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
         }
 
@@ -515,6 +564,7 @@ def snapshot(conn, today: date) -> dict:
     left = wallet.fund_left(today)
     fund = {"name": "Black Friday Fund", "saved": saved, "planned": saved,
             "spent": round(used_fund, 2), "held": round(held, 2), "credit": round(credit, 2),
+            "added": wallet.fund_added(today),
             "left": round(left, 2), "left_planned": round(left, 2), "closes": wallet.FUND_CLOSE.isoformat(),
             "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_info(w)} for w, a in wallet.FUND_SPENT]
                      + [{"what": w, "amount": a, "kind": "held", **wallet.fund_info(w)} for w, a in wallet.FUND_HELD]
@@ -572,6 +622,7 @@ def snapshot(conn, today: date) -> dict:
                       " ORDER BY t.date DESC LIMIT 8", ((today - timedelta(days=21)).isoformat(),))],
         "free": round(s["left"] - still_needed, 2),
         "fund": fund,
+        "returns": wallet.returns(conn, today),
         "business": wallet.business(),
         "needs_leftover": wallet.needs_leftover(conn, today),
         "ended": wallet.ended_open(conn),
