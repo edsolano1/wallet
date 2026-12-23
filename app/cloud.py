@@ -506,6 +506,7 @@ def snapshot(conn, today: date) -> dict:
         "mask": r.get("mask"),  # which card or account it was on
         "posted": r.get("posted"),
         "ans": said.get(r["pid"]),  # how he answered "was it split?", so he can take it back
+        "part": r.get("split_note"),  # set when only part of the charge is spending money
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
         }
 

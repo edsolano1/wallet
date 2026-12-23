@@ -1099,6 +1099,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const x=el("div","d",`${dot?"":fmt(t.date)+" · "}${t.category}${t.pending?" · pending":""}${t.tip?` · +${money(t.tip)} tip est.`:""}`);
     r.append(m,a,x);if(t.id&&t.amount<0)tap(r,()=>chargeSheet(t));
     if(t.note){const n=el("div","pb note-sent");n.append(el("span","ic","✎"),"Sent to Claude: "+t.note);r.append(n)}
+    if(t.part)r.append(el("div","pb note-sent",t.part));
     // Paid back on this charge (all the Zelles for it added together), and anything still coming.
     if(t.back||t.back_due){const b=el("div","pb"+(t.back?"":" due"));
       const parts=[];if(t.back)parts.push(`Charged ${cents(t.amount)}`,`${cents(t.back)} paid back`);if(t.back_due)parts.push(`${cents(t.back_due)} still coming`);
@@ -1149,7 +1150,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     if(t.back)R.push(["Paid back",cents(t.back)]);
     if(t.back_due)R.push(["Still owed",cents(t.back_due)+(t.back_who?` by ${t.back_who}`:"")]);
     if(t.raw&&t.raw.toLowerCase()!==String(t.merchant).toLowerCase())R.push(["Bank's description",t.raw]);
-    if(t.note)R.push(["Your note",t.note]);
+    if(t.note)R.push(["Your note",t.note]);if(t.part)R.push(["Split",t.part]);
     return R}
   function chargeSheet(t){
     const h=$("ch-head");h.innerHTML="";h.append(chargePic(t),el("div","q",t.merchant));
