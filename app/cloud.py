@@ -317,9 +317,15 @@ def answer(raw: str) -> None:
     any charge he tapped, with no split answer; it goes to transaction_notes.
     It arrives as a workflow input, so anything malformed is dropped, not trusted.
     """
+    # The page encrypts them before sending. Plain ones still
+    # work, for a copy of the page saved before that.
     try:
+        if raw.startswith("enc:"):
+            b = raw[4:].strip()
+            raw = unseal(base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)), _key("WALLET_KEY")).decode()
         given = json.loads(raw or "[]")
-    except ValueError:
+    except Exception:  # malformed or made with another key; never print it
+        print("answers: unreadable, skipped")
         return
     db.migrate()
     with db.connect() as conn:

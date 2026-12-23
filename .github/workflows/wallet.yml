@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       answers:
-        description: "Answers from the wallet page (JSON)"
+        description: "Answers from the wallet page (encrypted)"
         required: false
         default: ""
       live:

@@ -1471,7 +1471,14 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
   const outbox=()=>{let q=store("wallet.queue")||[];if(q.some(a=>!a.rid)){q=q.map(a=>a.rid?a:{...a,rid:newRid()});store("wallet.queue",q)}return q};
   const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
   const enqueue=a=>store("wallet.queue",[...outbox(),{...a,rid:newRid()}]);
-  const wire=q=>JSON.stringify(q.map(({sent,...a})=>a));
+  // Answers are encrypted before they leave this device, padded so their
+  // length says little. If that fails nothing is sent; they stay in the outbox for the next try.
+  const wire=async q=>{if(!q.length)return "";
+    const k=await crypto.subtle.importKey("raw",b64(key),"AES-GCM",false,["encrypt"]), iv=crypto.getRandomValues(new Uint8Array(12));
+    let t=new TextEncoder().encode(JSON.stringify(q.map(({sent,...a})=>a))), p=new Uint8Array(Math.ceil((t.length+1)/512)*512).fill(32);p.set(t);
+    const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,p));
+    let s="";for(const x of [...iv,...c])s+=String.fromCharCode(x);
+    return "enc:"+btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
   const markSent=q=>{const ids=new Set(q.map(a=>a.rid));store("wallet.queue",outbox().map(a=>ids.has(a.rid)?{...a,sent:Date.now()}:a))};
   const settle=w=>{const got=new Set(w.got||[]), q=outbox(), left=q.filter(a=>!got.has(a.rid));if(left.length!==q.length)store("wallet.queue",left)};
   async function answer(kind){
@@ -1990,8 +1997,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     const queue=outbox(), waiting=queue.some(a=>!a.sent||Date.now()-a.sent>12*60e3), gap=Date.now()-lastAt;
     if(waiting?gap<5*60e3:(Date.now()-new Date(w.updated)<3600e3||gap<50*60e3))return;
     try{localStorage.setItem("wallet.autopull",String(Date.now()))}catch(e){}
-    fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
-      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:wire(queue)}})})
+    wire(queue).then(answers=>fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
+      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers}})}))
       .then(r=>{if(r.ok)markSent(queue)}).catch(()=>{});
   }
   $("refresh").onclick=load;
@@ -2082,8 +2089,8 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
     if(!t&&!withAnswers){await load();msg("Showing the newest numbers. Only your phone can ask the banks for a fresh check.");setTimeout(()=>msg(""),6000);return}
     if(!t){t=connect();if(!t)return}
     msg(withAnswers?"Saving your answers...":"Asking your banks to check for new charges...");
-    const r=await fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
-      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers:wire(queue),live:withAnswers?"":"1"}})}).catch(()=>null);
+    const r=await wire(queue).then(answers=>fetch("https://api.github.com/repos/edsolano1/wallet/actions/workflows/wallet.yml/dispatches",
+      {method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main",inputs:{answers,live:withAnswers?"":"1"}})})).catch(()=>null);
     if(r&&r.ok){markSent(queue);if(withAnswers)toast("Sent to Claude ✓")}
     else if(withAnswers)toast("Saved here. It'll send again soon.");
     if(!r||!r.ok){if(r&&r.status===401){try{localStorage.removeItem("wallet.gh")}catch(e){}}msg("Couldn't start it"+(r?" ("+r.status+")":"")+". Tap again to retry.");return}
