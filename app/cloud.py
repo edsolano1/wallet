@@ -140,7 +140,8 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
     def keep(a, left):
         if left >= OWED_SLACK:
             items.append({"who": a.get("who") or "", "what": a["what"], "amount": a["amount"],
-                          "left": round(left, 2), "since": a["since"], "note": a.get("note", "")})
+                          "left": round(left, 2), "since": a["since"], "note": a.get("note", ""),
+                          **({"bill": True} if a.get("bill") else {})})
 
     # A card credit he is expecting (rewards redeemed as a statement credit) clears
     # when a credit of that amount lands on a card; it then counts as money back.
@@ -152,7 +153,7 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
         if not landed:
             keep(a, a["amount"])
 
-    people = sorted((a for a in asks if not a.get("card")), key=lambda a: (not a.get("who"), a["since"]))
+    people = sorted((a for a in asks if not a.get("card")), key=lambda a: (not a.get("who"), a["since"], bool(a.get("bill"))))
     if people:
         pool = [dict(r) for r in conn.execute(
             "SELECT plaid_transaction_id AS pid, LOWER(name) AS name, date, amount AS left FROM transactions"
@@ -184,7 +185,9 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
                 b["due"] += due * part
                 if due:
                     b["who"] = a.get("who") or ""
-    return ({"total": round(sum(i["left"] for i in items), 2), "items": items} if items else None), paid_for, back, linked
+    # "total" is what would go back into spending money. "all" adds money coming back for a bill, which only helps checking.
+    return ({"total": round(sum(i["left"] for i in items if not i.get("bill")), 2),
+             "all": round(sum(i["left"] for i in items), 2), "items": items} if items else None), paid_for, back, linked
 
 
 # Reads his popup notes with Claude, paid from the API credit that comes with his plan.
@@ -578,7 +581,7 @@ def snapshot(conn, today: date) -> dict:
     banks = [dict(r) for r in conn.execute(
         "SELECT institution_name AS name, status, last_sync_at, last_sync_error, bank_seen_at FROM items")]
     flight = wallet.in_flight_adjust(conn, today)
-    bills = wallet.upcoming_bills(conn, today, s, (owing or {}).get("total", 0.0))
+    bills = wallet.upcoming_bills(conn, today, s, (owing or {}).get("all", 0.0))
     # Payday morning: the new cycle's bills are up but the deposit may not have reached Plaid. Count it.
     if today <= start + timedelta(days=5) and not _paycheck(conn, start):
         pay = bills["next"]["paycheck"]

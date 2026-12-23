@@ -331,6 +331,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 /* Covering cards and bills (his ask, Dec 23): from, to, then why. The parts open on a tap. */
 .cv{display:flex;flex-direction:column;gap:12px}
 .cv p{margin:0;font-size:15px;line-height:1.45;color:var(--fg)}.cv p.sm{font-size:13px;color:var(--muted)}
+.cv p.cvwait{padding:11px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;font-size:14.5px}
 .cvbox{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .cvacct{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
 .cvacct .bk{width:32px;height:32px}
@@ -1137,17 +1138,20 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   // Every transfer notice says where the money comes from, whose money it is and what it pays for (his ask, Dec 23).
   const coverPays=c=>c.pays?`${money(c.pays.cards)} of cards`+(c.pays.bills>=0.5?` and ${money(c.pays.bills)} of bills`:""):"your cards and bills";
   const coverTitle=c=>(c.from||[]).length?`Move ${money(c.from.reduce((a,f)=>a+f.amount,0))} to Chase checking`:`Checking is ${money(c.short)} short`;
+  // Someone owes him enough to close the gap: say so, so he doesn't move money he may not need to.
+  const coverWait=w=>{const c=w.cover, N=w.bills&&w.bills.now, L=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&o.who), sum=L.reduce((n,o)=>n+(o.left==null?o.amount:o.left),0), who=[...new Set(L.map(o=>o.who))];
+    return c&&N&&sum>=0.5&&c.short>=1&&N.left+sum>=-0.5?`${who.join(" and ")} owe${who.length>1?"":"s"} you ${money(sum)}. If it lands before payday, you can skip this.`:""};
   const coverText=c=>[...(c.from||[]).map(f=>(c.from.length>1?`${money(f.amount)} from `:"From ")+f.name+(f.has!=null?`, which has ${money(f.has)} and keeps ${money(f.after)}`:"")+"."+(f.pot?` It's ${f.pot}.`:"")),
     c.deposit>=1?`${(c.from||[]).length?"Then deposit":"Deposit"} ${money(c.deposit)}.`:"",`It helps pay ${coverPays(c)} before payday.`+(c.pays?` Checking has ${money(c.pays.cash)}.`:"")].filter(Boolean).join(" ");
   function drawCover(w){
     const c=w.cover, b=$("cover");b.hidden=!c;if(!c)return;b.innerHTML="";
     if(c.short<1){b.className="cover ok";b.append(el("span",null,`✓ Checking covers your cards and bills, ${money(c.left)} left after`));b.onclick=()=>goTo("bills");return}
     const sent=coverSent(w);b.className="cover "+(sent?"":"bad");
-    b.append(el("b",null,`Checking is ${money(c.short)} short`),el("span",null,sent?"You moved the money. Waiting for the bank to show it.":`${coverSteps(c)}${(c.from||[]).length?" to Chase checking":""}. It helps pay ${coverPays(c)} ›`));
+    b.append(el("b",null,`Checking is ${money(c.short)} short`),el("span",null,sent?"You moved the money. Waiting for the bank to show it.":`${coverSteps(c)}${(c.from||[]).length?" to Chase checking":""}. It helps pay ${coverPays(c)}${coverWait(w)?". "+coverWait(w):""} ›`));
     b.onclick=()=>(c.from||[]).length?showMoves(w,true):goTo("bills")}
   // The Tracker app turns these into phone alerts, once each.
   function tellApp(w){try{if(!(window.Tracker&&Tracker.notes))return;const out=[], c=w.cover;
-    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:coverText(c),go:(c.from||[]).length?"moves":"bills"});
+    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:[coverText(c),coverWait(w)].filter(Boolean).join(" "),go:(c.from||[]).length?"moves":"bills"});
     returnsNow(w).forEach(r=>{const n=r.by?daysTo(r.by,w):99;
       if(r.state==="send"&&n>=0&&n<=7)out.push({id:`ret-${r.id}-${n<=1?1:n<=3?3:7}`,title:`Return by ${longDay(r.by)}`,text:`${r.what}, ${cents(r.amount)}`,go:"returns"});
       if(r.late)out.push({id:`late-${r.id}`,title:"A refund is late",text:`${r.what}, ${cents(r.amount)}`,go:"returns"})});
@@ -1465,7 +1469,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       }else if(k==="owed"){
         stripes=true;amt=m.owed;title="Owed to you";
 
-        rows=((w.owed&&w.owed.items)||[]).map(o=>{const r=el("div","row");r.append(el("div","m",o.who?`${o.who} · ${o.what}`:o.what),el("div","a in","+"+cents(o.left)),el("div","d",`since ${fmt(o.since)}${o.note?" · "+o.note:""}`));return r});
+        rows=((w.owed&&w.owed.items)||[]).filter(o=>!o.bill).map(o=>{const r=el("div","row");r.append(el("div","m",o.who?`${o.who} · ${o.what}`:o.what),el("div","a in","+"+cents(o.left)),el("div","d",`since ${fmt(o.since)}${o.note?" · "+o.note:""}`));return r});
       }
       const wrap=el("div","pop"), card=el("div","pop-card");wrap.id="sp-pop";card.style.setProperty("--c",color);
       const top=el("div","pop-top"), eb=el("div","eyebrow"), dot=el("i");if(stripes)dot.className="stripes";eb.append(dot,title);
@@ -1954,6 +1958,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const C=el("div","cv"), a=acctOf(m.from), ticks=store("wallet.moved")||{}, done=m.done||!!ticks[m.id], total=m.pays.reduce((n,p)=>n+p.a,0), more=list.filter(x=>x.kind==="cover").indexOf(m)>0;
     const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     C.append(el("p",null,`Your cards and bills come to ${money(total)}. Checking has ${money(m.to_has)}${more?" after the first move":""}, so it needs ${money(m.amount)} more${m.to_after<total-1?" from here, then the rest":""}.`));
+    const wait=done?"":coverWait(w);if(wait)C.append(el("p","cvwait",wait));
     const box=el("div","cvbox"), acct=(k,s,now,then)=>{const r=el("div","cvacct"), t=el("div"), n=el("div","n");t.append(el("small",null,k),el("b",null,fullAcct(s)));
       n.append(el("small",null,`${money(now)} now`),el("b",null,`${money(then)} after`));r.append(bankBadge(acctOf(s).bank),t,n);return r};
     const go=el("div","cvgo");go.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>';
@@ -2034,7 +2039,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>'};
   function notes(w){
     const out=[], add=(icon,c,title,sub,go)=>out.push({icon,c,title,sub,go}), exact=n=>Math.abs(n%1)<0.005?money(n):cents(n), s=n=>n===1?"":"s";
-    const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w))add("warn","var(--bad)",coverTitle(cv),coverText(cv),()=>(cv.from||[]).length?showMoves(w,true):goTo("bills"));
+    const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w))add("warn","var(--bad)",coverTitle(cv),[coverText(cv),coverWait(w)].filter(Boolean).join(" "),()=>(cv.from||[]).length?showMoves(w,true):goTo("bills"));
     const mv=openMoves(w).filter(m=>m.kind!=="cover");
     if(mv.length)add("move","var(--warn)",`${mv.length} transfer${s(mv.length)} to make`,mv.map(m=>`${exact(m.amount)} from ${fullAcct(m.from)} to ${fullAcct(m.to)}, for ${m.what.split(",")[0].toLowerCase().replace(" and yearly"," & yearly")}`).join(" · "),()=>showMoves(w,true));
     const done=store("wallet.answered")||{}, qs=(w.questions||[]).filter(q=>!done[q.id]);
@@ -2051,7 +2056,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     returnsNow(w).forEach(r=>{if(r.late)add("warn","var(--bad)",`Refund late: ${r.what}`,`${cents(r.amount)} · sent ${fmt(r.sent)}`,()=>goTo("returns",()=>returnSheet(r)));
       else if(r.state==="send"&&r.by&&daysTo(r.by,w)<=7)add("move","var(--warn)",`Return ${r.what}`,`By ${longDay(r.by)} · ${leftTag(daysTo(r.by,w))} · ${cents(r.amount)}`,()=>goTo("returns",()=>returnSheet(r)))});
     ((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(o.left==null?o.amount:o.left)>=0.5)
-      .forEach(o=>add("plus","var(--accent)",o.who?`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`:`${cents(o.left==null?o.amount:o.left)} owed to you`,`${o.what} · send a request if you haven't`,showOwed));
+      .forEach(o=>add("plus","var(--accent)",o.who?`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`:`${cents(o.left==null?o.amount:o.left)} owed to you`,`${o.what} · send a request if you haven't`,o.bill?()=>goTo("bills"):showOwed));
     (w.banks||[]).filter(b=>!b.ok&&b.login!==false).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer. Tap to see its accounts",()=>goTo("accounts")));
     return out}
   // Taking him to the thing a notification is about (from the bell, or a Tracker phone alert):
@@ -2127,7 +2132,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       const body=el("div","foldbody"),inn=el("div","foldin");if(owedLine)inn.append(el("div","note",owedLine));
       const L=el("div","list");inn.append(L);body.append(inn);box.append(body);return L;
     }
-    const owed=(w.owed&&w.owed.total)||0;
+    const owed=(w.owed&&(w.owed.all||w.owed.total))||0;
     const N=b.now, L1=head($("bills-now"),"now","This pay cycle · "+span(N),N.left,"left after bills and cards",
       owed?`About ${money(N.left_if_owed)} once the ${money(owed)} owed to you comes in.`:"");
     L1.append(row("now",b.account,money(b.cash),"","",tone(b.cash)));
@@ -2459,7 +2464,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       D.rows.push(["Item",r.what],["Sent back",r.sent?fmt(r.sent):"Yes"],["Goes to",r.to||r.card||"Your card"]);if(r.bought)D.rows.push(["Bought",fmt(r.bought)]);
       D.note=(r.note?r.note+" ":"")+"It isn't in your balance yet. This card goes away once the refund lands or you mark it in Returns.";return D}
     if(s.k==="ghost"){
-      const items=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(!s.who||o.who===s.who));
+      const items=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&!o.bill&&(!s.who||o.who===s.who));
       if(s.t)D.rows.push(["For",`${s.t.merchant}, ${fmt(s.t.date)}, ${cents(s.t.amount)}`]);
       D.lists.push({title:"On your owed list",items:items.map(o=>({what:`${o.who?o.who+" · ":""}${o.what}`,sub:`since ${fmt(o.since)}${o.note?" · "+o.note:""}`,amt:"+"+cents(o.left==null?o.amount:o.left)}))});
       D.note="It's counted in your balance the way the home screen counts it. If it never comes in, take it back off.";return D}
