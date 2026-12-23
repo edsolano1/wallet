@@ -655,6 +655,8 @@ def snapshot(conn, today: date) -> dict:
     to_move = wallet.money_moves(conn, today)
     cover = wallet.checking_cover(conn, today, bills, to_move)
     to_move += cover.pop("moves")
+    if cover["short"]:
+        cover["why"] = wallet.short_why(conn, today, s, owing, cover["short"], PRETTY)
     return {
         **s,
         "today": today.isoformat(),

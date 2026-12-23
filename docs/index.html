@@ -331,28 +331,28 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .mvlist{display:flex;flex-direction:column;gap:12px}
 /* Covering cards and bills (his ask, Dec 23): from, to, then why. The parts open on a tap. */
 .cv{display:flex;flex-direction:column;gap:12px}
-.cv+.cv,.cv+.cvdone{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
-.cv h3,.cvdone h3{margin:0;font:700 17px/1.25 var(--body)}.cvdone{display:flex;flex-direction:column;gap:10px}
-.cv p{margin:0;font-size:15px;line-height:1.45;color:var(--fg)}.cv p.sm{font-size:13px;color:var(--muted)}
-.cv p.cvwait{padding:11px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;font-size:14.5px}
+.cv+.cv{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
+.cvh{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font:700 17px/1.25 var(--body)}
+.cvh b{flex:none;font:800 24px/1 var(--display);font-variant-numeric:tabular-nums}
 .cvbox{border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.cvacct{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
-.cvacct .bk{width:32px;height:32px}
-.cvacct small{display:block;font-size:12.5px;color:var(--muted)}.cvacct b{display:block;font-size:16px;font-weight:700}
-.cvacct .n{text-align:right;font-variant-numeric:tabular-nums}.cvacct .n b{font:800 18px/1.25 var(--display)}
-.cvgo{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 18px;background:var(--accent-soft);color:var(--accent);font:800 17px/1.2 var(--display);font-variant-numeric:tabular-nums}
-.cvgo svg{width:24px;height:24px;flex:none}.cvgo small{margin-left:auto;font:600 13px var(--body)}
-.cvsec+.cvsec{border-top:1px solid var(--line)}
-.cvsec>button{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;background:none;color:var(--fg);font:600 15px var(--body);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cvsec>button b{font-weight:700;font-variant-numeric:tabular-nums}.cvsec>button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.cvsec>button,.cvrow{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 14px;border:0;background:none;color:var(--fg);font:600 15px/1.3 var(--body);text-align:left}
+.cvsec>button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cvsec>button b,.cvrow b{grid-column:2;font-weight:700;font-variant-numeric:tabular-nums}.cvsec>button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}
 .cvsec>button[aria-expanded=true] svg{transform:rotate(180deg)}
-.cvsec dl{margin:0;padding:0 14px 12px}.cvsec dl[hidden]{display:none}
-.cvsec dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.cvsec dl div.p{padding:2px 0 2px 14px;font-size:13px;font-weight:400;color:var(--muted)}.cvsec dl dd{margin:0}
-.cvsec dl div.tot{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
-#mv-sheet .cv .btns{position:static;padding:0;margin:0;background:none;box-shadow:none}
-.sheet .cv .btns .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* Each bank is its own framed box, so its Open link clearly belongs to its transfers (his ask, Nov 28). */
+.cvbox .up b{color:var(--bad)}.cvbox .dn b{color:var(--accent)}
+.cvrow.tot{border-top:1px solid var(--line);min-height:56px}.cvrow.tot b{font:800 24px/1 var(--display)}
+.cvwhy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 6px;border-top:1px solid var(--line);font:600 13px var(--body);color:var(--muted)}
+.cvwhy em{font-style:normal;font-weight:700;font-size:14px;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);padding:5px 11px;border-radius:99px}
+.cvsec dl{margin:0;padding:0 42px 12px 14px}.cvsec dl[hidden]{display:none}
+.cvsec dl div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.cvsec dl div.p{padding:2px 0 2px 14px;font-size:13px;color:var(--muted)}.cvsec dl dd{margin:0}
+.cvft{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:8px}
+.cvft>div{display:flex;align-items:center;gap:9px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:14px;font:700 14.5px/1.2 var(--body)}
+.cvft .bk{width:30px;height:30px}.cvft>svg{width:24px;height:24px;color:var(--accent)}
+#mv-sheet .cv .btns{position:static;padding:0;margin:0;background:none;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mv-sheet .cv .btns a,#mv-sheet .cv .btns button{min-height:50px;display:flex;align-items:center;justify-content:center;padding:8px 12px}
+.cvok{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--accent-soft);color:var(--accent);font:700 15px var(--body)}
+.cvok button{min-height:44px;padding:0 18px;border:1px solid var(--accent);border-radius:11px;background:var(--surface);color:var(--accent);font:600 15px var(--body);cursor:pointer}
 .mvgrp{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .mvgrp .mvbank{padding:4px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 .mvgrp .mv{padding:11px 12px}
@@ -954,7 +954,6 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   <div class="btns"><button class="main" id="ra-yes">Add to Returns</button><button id="ra-cancel">Cancel</button></div>
 </section></div>
 <div class="sheet" id="mv-sheet" hidden><section class="card">
-  <div class="eyebrow" id="mv-count">Set aside for bills</div>
   <div class="q" id="mv-q"></div>
   <div class="mvlist" id="mv-list"></div>
   <div class="btns"><button id="mv-later">Later</button></div>
@@ -1182,22 +1181,19 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   const coverSteps=c=>[(c.from||[]).length?"Move "+c.from.map(f=>`${money(f.amount)} from ${f.name}`).join(" and "):"",c.deposit>=1?`${(c.from||[]).length?"then deposit":"Deposit"} ${money(c.deposit)}`:""].filter(Boolean).join(", ");
   const coverSent=w=>{const m=(w.to_move||[]).filter(m=>m.kind==="cover");return m.length>0&&!openMoves(w).some(x=>x.kind==="cover")};
   // Every transfer notice says where the money comes from, whose money it is and what it pays for (his ask, Dec 23).
-  const coverPays=c=>c.pays?`${money(c.pays.cards)} of cards`+(c.pays.bills>=0.5?` and ${money(c.pays.bills)} of bills`:""):"your cards and bills";
   const coverTitle=c=>(c.from||[]).length?`Move ${money(c.from.reduce((a,f)=>a+f.amount,0))} to Chase checking`:`Checking is ${money(c.short)} short`;
-  // Someone owes him enough to close the gap: say so, so he doesn't move money he may not need to.
-  const coverWait=w=>{const c=w.cover, N=w.bills&&w.bills.now, L=((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&o.who), sum=L.reduce((n,o)=>n+(o.left==null?o.amount:o.left),0), who=[...new Set(L.map(o=>o.who))];
-    return c&&N&&sum>=0.5&&c.short>=1&&N.left+sum>=-0.5?`${who.join(" and ")} owe${who.length>1?"":"s"} you ${money(sum)}. If it lands before payday, you can skip this.`:""};
-  const coverText=c=>[...(c.from||[]).map(f=>(c.from.length>1?`${money(f.amount)} from `:"From ")+f.name+(f.has!=null?`, which has ${money(f.has)} and keeps ${money(f.after)}`:"")+"."+(f.pot?` It's ${f.pot}.`:"")),
-    c.deposit>=1?`${(c.from||[]).length?"Then deposit":"Deposit"} ${money(c.deposit)}.`:"",`It helps pay ${coverPays(c)} before payday.`+(c.pays?` Checking has ${money(c.pays.cash)}.`:"")].filter(Boolean).join(" ");
+  // Why, in a few words: how far over budget, and who still owes him.
+  const coverWhy=c=>{const y=c.why||{rows:[]};return [y.over>=0.5?`${money(y.over)} over budget`:"",...y.rows.filter(r=>/owes you$/.test(r.t)).map(r=>`${r.t} ${money(r.a)}`)].filter(Boolean).join(" · ")};
+  const coverText=c=>[(c.from||[]).length?`From ${c.from.map(f=>(c.from.length>1?money(f.amount)+" ":"")+f.name).join(" and ")}`:"",c.deposit>=1?`Deposit ${money(c.deposit)}`:"",coverWhy(c)].filter(Boolean).join(" · ");
   function drawCover(w){
     const c=w.cover, b=$("cover");b.hidden=!c;if(!c)return;b.innerHTML="";
     if(c.short<1){b.className="cover ok";b.append(el("span",null,`✓ Checking covers your cards and bills, ${money(c.left)} left after`));b.onclick=()=>goTo("bills");return}
     const sent=coverSent(w);b.className="cover "+(sent?"":"bad");
-    b.append(el("b",null,`Checking is ${money(c.short)} short`),el("span",null,sent?"You moved the money. Waiting for the bank to show it.":`${coverSteps(c)}${(c.from||[]).length?" to Chase checking":""}. It helps pay ${coverPays(c)}${coverWait(w)?". "+coverWait(w):""} ›`));
+    b.append(el("b",null,`Checking is ${money(c.short)} short`),el("span",null,sent?"You moved the money. Waiting for the bank to show it.":`${[coverSteps(c),coverWhy(c)].filter(Boolean).join(" · ")} ›`));
     b.onclick=()=>(c.from||[]).length?showMoves(w,true):goTo("bills")}
   // The Tracker app turns these into phone alerts, once each.
   function tellApp(w){try{if(!(window.Tracker&&Tracker.notes))return;const out=[], c=w.cover;
-    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:[coverText(c),coverWait(w)].filter(Boolean).join(" "),go:(c.from||[]).length?"moves":"bills"});
+    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:coverText(c),go:(c.from||[]).length?"moves":"bills"});
     returnsNow(w).forEach(r=>{const n=r.by?daysTo(r.by,w):99;
       if(r.state==="send"&&n>=0&&n<=7)out.push({id:`ret-${r.id}-${n<=1?1:n<=3?3:7}`,title:`Return by ${longDay(r.by)}`,text:`${r.what}, ${cents(r.amount)}`,go:"returns"});
       if(r.late)out.push({id:`late-${r.id}`,title:"A refund is late",text:`${r.what}, ${cents(r.amount)}`,go:"returns"})});
@@ -2070,53 +2066,45 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   const cvOpen={}, CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const whole=n=>Math.abs(n%1)<0.005?money(n):cents(n);
   // A line that opens to show what's inside it.
-  function foldLine(id,title,amt,lines,extra){const S=el("div","cvsec"), b=el("button"), D=el("dl");b.type="button";
+  function foldLine(id,title,amt,lines,cls){const S=el("div","cvsec"+(cls?" "+cls:"")), b=el("button"), D=el("dl");b.type="button";
     const set=()=>{b.setAttribute("aria-expanded",String(!!cvOpen[id]));D.hidden=!cvOpen[id]};
     b.append(el("span",null,title),el("b",null,amt));b.insertAdjacentHTML("beforeend",CHEV);b.onclick=()=>{cvOpen[id]=!cvOpen[id];set()};
-    lines.forEach(([t,v,c])=>{const r=el("div",c||null);r.append(el("dt",null,t),el("dd",null,v));D.append(r)});if(extra)D.append(extra);set();S.append(b,D);return S}
-  const withParts=rows=>rows.flatMap(r=>[[r.t,cents(r.a)],...(r.parts||[]).map(p=>[p.t,cents(p.a),"p"])]);
-  // A transfer's own list ("why" from the wallet) as lines, and any sentence in it.
-  const whyLines=m=>[].concat(m.why||[]).filter(x=>x&&x.t).flatMap(x=>[[x.t,x.a||"",x.total?"tot":null],...(x.parts||[]).map(p=>[p.t,p.a||"","p"])]);
-  const whyText=m=>[].concat(m.why||[]).filter(x=>typeof x==="string").join(" ");
-  function moveCard(w,m,bal,alone){
-    const C=el("div","cv"), a=acctOf(m.from), b=acctOf(m.to), done=!!(store("wallet.moved")||{})[m.id], cover=m.kind==="cover"&&m.pays;
-    const has=cover?m.has:bal[a.key], toHas=cover?m.to_has:bal[b.key], after=has==null?null:has-m.amount, toAfter=toHas==null?null:toHas+m.amount;
-    if(has!=null)bal[a.key]=after;if(toHas!=null)bal[b.key]=toAfter;
-    if(!alone)C.append(el("h3",null,m.what));
-    if(cover){const total=m.pays.reduce((n,p)=>n+p.a,0), later=/^cover/.test(m.id)&&bal._covered;bal._covered=true;
-      C.append(el("p",null,`Your cards and bills come to ${money(total)}. Checking has ${money(toHas)}${later?" after the first move":""}, so it needs ${money(m.amount)} more${toAfter<total-1?" from here, then the rest":""}.`));
-      const wait=done?"":coverWait(w);if(wait)C.append(el("p","cvwait",wait))}
-    else{if(alone)C.append(el("p",null,`For ${m.what.charAt(0).toLowerCase()+m.what.slice(1)}.`));if(m.because||whyText(m))C.append(el("p",null,m.because||whyText(m)+"."))}
-    const box=el("div","cvbox"), acct=(k,s,now,then)=>{const r=el("div","cvacct"), t=el("div"), n=el("div","n");t.append(el("small",null,k),el("b",null,fullAcct(s)));
-      if(now!=null)n.append(el("small",null,`${money(now)} now`),el("b",null,`${money(then)} after`));r.append(bankBadge(acctOf(s).bank),t,n);return r};
-    const go=el("div","cvgo");go.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>';
-    go.append(el("span",null,"Move "+whole(m.amount)),el("small",null,a.bank==="chase"&&b.bank==="chase"?"Instant":"Takes 1 to 3 days"));
-    box.append(acct("From",m.from,has,after),go,acct("To",m.to,toHas,toAfter));C.append(box);
-    const secs=el("div","cvbox");
-    if(cover){const total=m.pays.reduce((n,p)=>n+p.a,0);
-      secs.append(foldLine(m.id+"|pays","What it pays for",money(total),[...withParts(m.pays),["Already in checking","−"+cents(toHas)],["Still needed",cents(total-toHas),"tot"]]));
-      if((m.stays||[]).length)secs.append(foldLine(m.id+"|stays",`What stays in ${fullAcct(m.from)}`,money(after),withParts(m.stays)))}
-    else{const L=whyLines(m);if(L.length)secs.append(foldLine(m.id+"|pays","What it's for",whole(m.amount),L))}
-    if(secs.children.length)C.append(secs);
-    if(cover&&m.because)C.append(el("p","sm",`Why ${fullAcct(m.from)}? ${m.because}`));
-    const B=el("div","btns"), two=el("div","two"), mk=(t,fn)=>{const x=el("button",null,t);x.type="button";x.onclick=()=>fn(x);return x};
+    lines.forEach(([t,v,c])=>{const r=el("div",c||null);r.append(el("dt",null,t),el("dd",null,v));D.append(r)});set();S.append(b,D);return S}
+  const mathRow=(t,v,cls)=>{const r=el("div","cvrow"+(cls?" "+cls:""));r.append(el("span",null,t),el("b",null,v));return r};
+  const signed=n=>(n<0?"−":"+")+cents(Math.abs(n)), minus=n=>(n<0?"−":"")+cents(Math.abs(n));
+  // A transfer's own list ("why" from the wallet) as lines.
+  const whyLines=m=>[].concat(m.why||[]).filter(x=>x&&x.t&&!x.total).flatMap(x=>[[x.t,x.a||""],...(x.parts||[]).map(p=>[p.t,p.a||"","p"])]);
+  // Why checking is short, as math only (his picks, Dec 23): what it has to pay, what it has, then what went over.
+  function shortMath(c,pays){
+    const B=el("div","cvbox"), total=pays.reduce((n,p)=>n+p.a,0);
+    B.append(foldLine("cover|pays","Cards and bills",cents(total),pays.flatMap(p=>(p.parts||[]).map(x=>[x.t,cents(x.a)]))),mathRow("In checking","−"+cents(total-c.short)),mathRow("Short",cents(c.short),"tot up"));
+    const y=c.why;if(y&&y.rows.length){
+      const h=el("div","cvwhy");h.append(el("span",null,"Why"));if(y.over>=0.5)h.append(el("em",null,`${money(y.over)} over budget`));B.append(h);
+      y.rows.forEach(r=>{const k=r.a<0?"dn":"up";B.append(r.parts&&r.parts.length?foldLine("cover|"+r.t,r.t,signed(r.a),r.parts.map(p=>[p.t,minus(p.a),p.sub?"p":null]),k):mathRow(r.t,signed(r.a),k))})}
+    return B}
+  function moveCard(w,m,alone){
+    const C=el("div","cv"), done=!!(store("wallet.moved")||{})[m.id], cover=m.kind==="cover", bank=BANKS[m.bank]?BANKS[m.bank].n:"the bank";
+    if(!alone||!cover){const h=el("div","cvh");h.append(el("span",null,cover?`From ${fullAcct(m.from)}`:m.what));if(!alone)h.append(el("b",null,whole(m.amount)));C.append(h)}
+    const ft=el("div","cvft"), side=s=>{const d=el("div");d.append(bankBadge(acctOf(s).bank),el("span",null,fullAcct(s)));return d};
+    ft.append(side(m.from));ft.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="to"><path d="M4 12h16M14 6l6 6-6 6"/></svg>');ft.append(side(m.to));C.append(ft);
+    const L=cover?[]:whyLines(m);if(L.length){const box=el("div","cvbox");box.append(foldLine(m.id+"|pays","What it's for",whole(m.amount),L));C.append(box)}
     const tick=on=>{const t=store("wallet.moved")||{};if(on)t[m.id]=Date.now();else delete t[m.id];store("wallet.moved",t);showMoves(w,true);moveTile(w);drawCover(w);drawBell(w)};
-    if(done)B.append(mk("Undo, I haven't moved it",()=>tick(false)));
-    else{const o=bankLink(m.bank,"transfer",`Open ${BANKS[m.bank]?BANKS[m.bank].n:"the bank"} to move it`), was=`Copy ${m.amount.toFixed(2)}`;o.className="main";
-      two.append(mk(was,async x=>{const ok=await copyText(m.amount.toFixed(2));x.textContent=ok?"Copied ✓":"Couldn't copy";setTimeout(()=>x.textContent=was,2200)}),mk("I moved it",()=>tick(true)));B.append(o,two)}
-    C.append(B);return C}
+    const mk=(t,fn)=>{const x=el("button",null,t);x.type="button";x.onclick=fn;return x};
+    if(done){const D=el("div","cvok");D.append(el("span",null,"Moved ✓"),mk("Undo",()=>tick(false)));C.append(D)}
+    else{const B=el("div","btns"), o=bankLink(m.bank,"transfer",`Open ${bank}`), go=o.onclick;o.className="main";
+      // The amount is on the clipboard by the time the bank opens.
+      o.onclick=e=>{copyText(m.amount.toFixed(2));toast(`${m.amount.toFixed(2)} copied`);go(e)};
+      B.append(o,mk("Done",()=>tick(true)));C.append(B)}
+    return C}
   function showMoves(w,manual){
-    const open=openMoves(w), left=(w.to_move||[]).filter(m=>!m.done), past=(w.to_move||[]).filter(m=>m.done&&m.kind==="payday");
+    const open=openMoves(w), left=(w.to_move||[]).filter(m=>!m.done), c=w.cover;
     if(!open.length&&!manual){$("mv-sheet").hidden=true;return}
-    const covers=open.length>0&&open.every(m=>m.kind==="cover"), one=open.length===1?open[0]:null, sum=open.reduce((n,m)=>n+m.amount,0);
-    $("mv-count").textContent=covers?`Before payday, ${longDay(w.next_payday)}`:open.some(m=>m.kind==="payday")?"Set aside for bills · payday":"Transfers";
-    $("mv-q").textContent=covers?`Move ${money(sum)} to checking`:one?`Move ${whole(one.amount)} to ${fullAcct(one.to)}`:open.length?`${open.length} transfers to make`:left.length?"Marked as moved":"All moved";
-    // What each account holds, carried from one transfer to the next so "after" is right.
-    const bal={}, L=$("mv-list");(w.accounts||[]).forEach(x=>{if(x.mask)bal[x.mask]=x.balance});L.innerHTML="";
-    left.forEach(m=>L.append(moveCard(w,m,bal,left.length===1)));
-    if(past.length){const D=el("div","cvdone"), box=el("div","cvbox");D.append(el("h3",null,"Already moved this paycheck"));
-      past.forEach(m=>box.append(foldLine(m.id+"|done",m.what,whole(m.amount),[["From",fullAcct(m.from)],["To",fullAcct(m.to)],...whyLines(m)],m.because?el("p","sm",m.because):null)));D.append(box);L.append(D)}
-    $("mv-later").textContent=open.length?"Later":"Done";$("mv-later").className=open.length?"":"main";
+    const covers=left.filter(m=>m.kind==="cover"), rest=left.filter(m=>m.kind!=="cover"), one=open.length===1?open[0]:null, sum=open.reduce((n,m)=>n+m.amount,0), L=$("mv-list");
+    $("mv-q").textContent=one?`Move ${whole(one.amount)} to ${fullAcct(one.to)}`:!open.length?"All moved":open.every(m=>m.to===open[0].to)?`Move ${whole(sum)} to ${fullAcct(open[0].to)}`:`${open.length} moves, ${whole(sum)}`;
+    L.innerHTML="";
+    if(covers.length&&c&&c.short>=1&&covers[0].pays)L.append(shortMath(c,covers[0].pays));
+    [...covers,...rest].forEach(m=>L.append(moveCard(w,m,left.length===1)));
+    $("mv-later").textContent=open.length?"Later":"Close";
     $("sheet").hidden=true;$("mv-sheet").hidden=false;
   }
   const closeMoves=()=>{$("mv-sheet").hidden=true;mvSnoozed=true;if(last)ask(last)};
@@ -2130,7 +2118,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   function notes(w){
     const out=[], add=(icon,c,title,amt,sub,go)=>out.push({icon,c,title,amt,sub,go});
     const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w)){const F=cv.from||[];
-      add("warn","var(--bad)",F.length?"Move to Chase Checking":"Checking is short",money(F.length?F.reduce((n,f)=>n+f.amount,0):cv.short),[F.length?`From ${F.map(f=>f.name).join(" and ")}, for your cards and bills.`:"For your cards and bills.",coverWait(w)].filter(Boolean).join(" "),()=>F.length?showMoves(w,true):goTo("bills"))}
+      add("warn","var(--bad)",F.length?"Move to Chase Checking":"Checking is short",money(F.length?F.reduce((n,f)=>n+f.amount,0):cv.short),coverText(cv),()=>F.length?showMoves(w,true):goTo("bills"))}
     openMoves(w).filter(m=>m.kind!=="cover").forEach(m=>add("move","var(--warn)",`Move to ${fullAcct(m.to)}`,whole(m.amount),`From ${fullAcct(m.from)}. ${m.what}`,()=>showMoves(w,true)));
     const done=store("wallet.answered")||{}, qs=(w.questions||[]).filter(q=>!done[q.id]);
     if(qs.length)add("ask","var(--tent)",qs[0].merchant,cents(qs[0].amount),"Was this split?"+(qs.length>1?` ${qs.length-1} more to check after it`:""),()=>{snoozed=false;manual=false;ask(w)});
