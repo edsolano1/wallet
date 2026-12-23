@@ -328,6 +328,26 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .mv .why li.hd{margin-top:8px;font-weight:700;color:var(--fg)}.mv .why li.hd:first-child{margin-top:0}
 .acct .d.kept{color:var(--fg);font-weight:600}
 .mvlist{display:flex;flex-direction:column;gap:12px}
+/* Covering cards and bills (his ask, Dec 23): from, to, then why. The parts open on a tap. */
+.cv{display:flex;flex-direction:column;gap:12px}
+.cv p{margin:0;font-size:15px;line-height:1.45;color:var(--fg)}.cv p.sm{font-size:13px;color:var(--muted)}
+.cvbox{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cvacct{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+.cvacct .bk{width:32px;height:32px}
+.cvacct small{display:block;font-size:12.5px;color:var(--muted)}.cvacct b{display:block;font-size:16px;font-weight:700}
+.cvacct .n{text-align:right;font-variant-numeric:tabular-nums}.cvacct .n b{font:800 18px/1.25 var(--display)}
+.cvgo{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 18px;background:var(--accent-soft);color:var(--accent);font:800 17px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.cvgo svg{width:24px;height:24px;flex:none}.cvgo small{margin-left:auto;font:600 13px var(--body)}
+.cvsec+.cvsec{border-top:1px solid var(--line)}
+.cvsec>button{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;background:none;color:var(--fg);font:600 15px var(--body);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cvsec>button b{font-weight:700;font-variant-numeric:tabular-nums}.cvsec>button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.cvsec>button[aria-expanded=true] svg{transform:rotate(180deg)}
+.cvsec dl{margin:0;padding:0 14px 12px}.cvsec dl[hidden]{display:none}
+.cvsec dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.cvsec dl div.p{padding:2px 0 2px 14px;font-size:13px;font-weight:400;color:var(--muted)}.cvsec dl dd{margin:0}
+.cvsec dl div.tot{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+#mv-sheet .cv .btns{position:static;padding:0;margin:0;background:none;box-shadow:none}
+.sheet .cv .btns .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* Each bank is its own framed box, so its Open link clearly belongs to its transfers (his ask, Nov 28). */
 .mvgrp{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .mvgrp .mvbank{padding:4px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -1929,9 +1949,34 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   function bankLink(bank,what,label){const b=BANKS[bank], a=el("a","bankgo",label);a.href=(b.go&&b.go[what])||b.url;a.target="_blank";a.rel="noopener";
     a.setAttribute("aria-label",`Open ${b.n}, ${what==="zelle"?"Zelle":"transfers"}`);
     a.onclick=e=>{e.stopPropagation();if(window.App&&App.openBank){e.preventDefault();App.openBank(bank,what)}};return a}
+  const cvOpen={};
+  function coverCard(w,m,list){
+    const C=el("div","cv"), a=acctOf(m.from), ticks=store("wallet.moved")||{}, done=m.done||!!ticks[m.id], total=m.pays.reduce((n,p)=>n+p.a,0), more=list.filter(x=>x.kind==="cover").indexOf(m)>0;
+    const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    C.append(el("p",null,`Your cards and bills come to ${money(total)}. Checking has ${money(m.to_has)}${more?" after the first move":""}, so it needs ${money(m.amount)} more${m.to_after<total-1?" from here, then the rest":""}.`));
+    const box=el("div","cvbox"), acct=(k,s,now,then)=>{const r=el("div","cvacct"), t=el("div"), n=el("div","n");t.append(el("small",null,k),el("b",null,fullAcct(s)));
+      n.append(el("small",null,`${money(now)} now`),el("b",null,`${money(then)} after`));r.append(bankBadge(acctOf(s).bank),t,n);return r};
+    const go=el("div","cvgo");go.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>';
+    go.append(el("span",null,"Move "+money(m.amount)),el("small",null,a.bank==="chase"?"Instant":"Takes 1 to 3 days"));
+    box.append(acct("From",m.from,m.has,m.after),go,acct("To",m.to,m.to_has,m.to_after));C.append(box);
+    const secs=el("div","cvbox"), sec=(key,title,amt,rows,extra)=>{const id=m.id+"|"+key, S=el("div","cvsec"), b=el("button"), D=el("dl");b.type="button";
+      const set=()=>{b.setAttribute("aria-expanded",String(!!cvOpen[id]));D.hidden=!cvOpen[id]};
+      b.append(el("span",null,title),el("b",null,money(amt)));b.insertAdjacentHTML("beforeend",chev);b.onclick=()=>{cvOpen[id]=!cvOpen[id];set()};
+      const line=(t,v,c)=>{const r=el("div",c||null);r.append(el("dt",null,t),el("dd",null,v));D.append(r)};
+      rows.forEach(r=>{line(r.t,cents(r.a));(r.parts||[]).forEach(p=>line(p.t,cents(p.a),"p"))});(extra||[]).forEach(r=>line(r.t,r.a,r.c));
+      set();S.append(b,D);secs.append(S)};
+    sec("pays","What it pays for",total,m.pays,[{t:"Already in checking",a:"−"+cents(m.to_has)},{t:"Still needed",a:cents(total-m.to_has),c:"tot"}]);
+    if((m.stays||[]).length)sec("stays",`What stays in ${fullAcct(m.from)}`,m.after,m.stays);
+    C.append(secs);if(m.because)C.append(el("p","sm",`Why ${fullAcct(m.from)}? ${m.because}`));
+    const B=el("div","btns"), two=el("div","two"), mk=(t,fn)=>{const b=el("button",null,t);b.type="button";b.onclick=()=>fn(b);return b};
+    const tick=on=>{const t=store("wallet.moved")||{};if(on)t[m.id]=Date.now();else delete t[m.id];store("wallet.moved",t);showMoves(w,true);moveTile(w);drawCover(w);drawBell(w)};
+    if(done){if(!m.done)B.append(mk("Undo, I haven't moved it",()=>tick(false)))}
+    else{const o=bankLink(m.bank,"transfer",`Open ${BANKS[m.bank]?BANKS[m.bank].n:"the bank"} to move it`);o.className="main";
+      two.append(mk(`Copy ${m.amount.toFixed(2)}`,async b=>{const ok=await copyText(m.amount.toFixed(2)), was=`Copy ${m.amount.toFixed(2)}`;b.textContent=ok?"Copied ✓":"Couldn't copy";setTimeout(()=>b.textContent=was,2200)}),mk("I moved it",()=>tick(true)));B.append(o,two)}
+    C.append(B);return C}
   function showMoves(w,manual){
     const ticks=store("wallet.moved")||{};
-    const open=openMoves(w), list=(w.to_move||[]).filter(m=>!m.done||(m.kind==="payday"&&!(open.length&&open.every(o=>o.kind==="cover"))));
+    const open=openMoves(w), cvs=(w.to_move||[]).filter(m=>m.kind==="cover"&&m.pays&&!m.done), list=cvs.length&&open.every(o=>o.kind==="cover")?cvs:(w.to_move||[]).filter(m=>!m.done||(m.kind==="payday"&&!(open.length&&open.every(o=>o.kind==="cover"))));
     if(!open.length&&!manual){$("mv-sheet").hidden=true;return}
     const pay=open.some(m=>m.kind==="payday");
     $("mv-count").textContent=open.length&&open.every(m=>m.kind==="cover")?"Cover your cards":"Set aside for bills"+(pay?" · payday":"");
@@ -1944,10 +1989,14 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
       c.append(bankBadge(a.bank,true),el("small",null,a.name),el("b",null,hit?money(hit.balance):"—"));
       const d=net[a.key]||0;if(Math.abs(d)>=0.5)c.append(el("em",d>0?"in":"out",(d>0?"+":"")+money(d)));
       c.title=`${a.bank&&BANKS[a.bank]?BANKS[a.bank].n+" ":""}${a.name}${a.mask?" ··"+a.mask:""}`;B.append(c)}));
-    B.hidden=!B.children.length;
+    // Only covering cards and bills: that card shows the balances itself.
+    const only=list.length&&list.every(m=>m.kind==="cover"&&m.pays), sum=list.reduce((n,m)=>n+m.amount,0);
+    if(only){$("mv-count").textContent=`Before payday, ${longDay(w.next_payday)}`;$("mv-q").textContent=open.length?`Move ${money(sum)} to checking`:"Marked as moved"}
+    B.hidden=!B.children.length||only;
     // One group per bank you'd open to do them.
     const L=$("mv-list"), groups=[];L.innerHTML="";
-    list.forEach(m=>{let g=groups.find(g=>g.bank===m.bank);if(!g)groups.push(g={bank:m.bank,items:[]});g.items.push(m)});
+    list.filter(m=>m.kind==="cover"&&m.pays).forEach(m=>L.append(coverCard(w,m,list)));
+    list.filter(m=>!(m.kind==="cover"&&m.pays)).forEach(m=>{let g=groups.find(g=>g.bank===m.bank);if(!g)groups.push(g={bank:m.bank,items:[]});g.items.push(m)});
     groups.forEach(g=>{const G=el("div","mvgrp"), bk=BANKS[g.bank];
       if(bk){const h=el("div","mvbank");
         h.append(bankBadge(g.bank),el("span",null,bk.n),bankLink(g.bank,"transfer","Transfer ↗"));
