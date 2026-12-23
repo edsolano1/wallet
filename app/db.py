@@ -229,6 +229,20 @@ CREATE TABLE IF NOT EXISTS returns_added (
     by_date    TEXT,
     added_on   TEXT NOT NULL
 );
+-- Payments he added by hand: 'in' is money someone owes him, 'out' is money he owes someone.
+CREATE TABLE IF NOT EXISTS payments_added (
+    id         TEXT PRIMARY KEY,
+    dir        TEXT NOT NULL CHECK (dir IN ('in','out')),
+    who        TEXT NOT NULL,
+    what       TEXT NOT NULL,
+    amount     REAL NOT NULL,
+    added_on   TEXT NOT NULL
+);
+-- Any payment he marked settled by hand (cash, a trade, never mind).
+CREATE TABLE IF NOT EXISTS payment_marks (
+    id         TEXT PRIMARY KEY,
+    marked_on  TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS receipts (
     rid TEXT PRIMARY KEY,
     at  TEXT NOT NULL DEFAULT (datetime('now'))

@@ -11,6 +11,7 @@ browsers never send to a server.
 """
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -84,7 +85,7 @@ def _charges_for(conn, spec) -> list[dict]:
     return out
 
 
-def _owed(conn) -> tuple[dict | None, dict, dict]:
+def _owed(conn, log: list | None = None) -> tuple[dict | None, dict, dict, dict]:
     """
     What people still owe him, shown as possible money back, never counted in the wallet.
 
@@ -92,13 +93,21 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
     A request naming someone only takes that person's Zelles; a split he answered in
     the app names no one (he may have split with anyone), so it takes any Zelle left
     over. The Zelles themselves already count as paybacks.
+
+    `log` collects every request between people, open or done, for the Pending payments screen.
     """
     asks = []
+    log = [] if log is None else log
     if OWED.exists() and "DB_KEY" in os.environ:
         asks = json.loads(unseal(OWED.read_bytes(), _key("DB_KEY")))
     # Claude's corrections after reading his notes: {"answer_for": <Plaid id>, "share": .., "who": .., "what": ..}
     fixes = {a["answer_for"]: a for a in asks if a.get("answer_for")}
     asks = [a for a in asks if not a.get("answer_for")]
+    for a in asks:  # a steady name for each, so he can mark one settled
+        a.setdefault("id", "ask-" + hashlib.sha1(f'{a.get("who")}|{a["what"]}|{a["since"]}'.encode()).hexdigest()[:12])
+    asks += [{**dict(r), "since": r["added_on"], "added": True} for r in conn.execute(
+        "SELECT id, who, what, amount, added_on FROM payments_added WHERE dir = 'in'")]
+    marked = {r["id"]: r["marked_on"] for r in conn.execute("SELECT id, marked_on FROM payment_marks")}
     # A charge someone already has a request on is settled by that request: answering "split" for it
     # in the app too must not ask for the same half twice.
     asked = {r["pid"] for a in asks if not a.get("card") for r in _charges_for(conn, a.get("for"))}
@@ -121,7 +130,7 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
         if fix.get("what"):
             r["what"] = fix["what"]
         full = -float(r["amount"]) + wallet._tip(r)
-        asks.append({"who": r["who"], "what": r["what"] or "Shared charge",
+        asks.append({"id": r["pid"], "split": True, "who": r["who"], "what": r["what"] or "Shared charge",
                      "amount": round(r["share"] if r["share"] is not None else full / 2, 2),
                      "since": r["answered_on"],
                      "note": "; ".join(x for x in ("pending, tip estimated" if r["pending"] else "",
@@ -161,6 +170,13 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
             (min(a["since"] for a in people),))]
         for a in people:  # named requests first, then the open splits
             need = a["amount"]
+            entry = {"id": a["id"], "dir": "in", "who": a.get("who") or "", "what": a["what"], "amount": round(a["amount"], 2),
+                     "since": a["since"], "note": "" if a.get("split") else a.get("note", ""), "paid": None, "how": "",
+                     **{k: True for k in ("bill", "added", "split") if a.get(k)}}
+            log.append(entry)
+            if a["id"] in marked:  # settled some other way: no Zelle to look for
+                entry.update(left=0.0, paid=marked[a["id"]], how="mark")
+                continue
             match = (a.get("match") or a.get("who") or "").lower()
             rows = _charges_for(conn, a.get("for"))
             fits = [z for z in pool if z["date"] >= a["since"] and z["left"] > 0 and match in z["name"]]
@@ -172,10 +188,13 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
                 take = min(need, z["left"])
                 z["left"] -= take
                 need -= take
+                sender = re.search(r"payment from ([a-z]+)", z["name"])
+                entry.update(paid=max(entry["paid"] or "", z["date"]), how="zelle", who=entry["who"] or (sender.group(1).title() if sender else ""))
                 paid_for.setdefault(z["pid"], []).append(a["what"])
                 if rows:
                     linked[z["pid"]] = linked.get(z["pid"], 0.0) + take
             keep(a, need)
+            entry["left"] = round(need, 2) if need >= OWED_SLACK else 0.0
             due = need if need >= OWED_SLACK else 0.0
             whole = sum(r["amt"] for r in rows)
             for r in rows:  # a request covering two charges is shared by their size
@@ -188,6 +207,36 @@ def _owed(conn) -> tuple[dict | None, dict, dict]:
     # "total" is what would go back into spending money. "all" adds money coming back for a bill, which only helps checking.
     return ({"total": round(sum(i["left"] for i in items if not i.get("bill")), 2),
              "all": round(sum(i["left"] for i in items), 2), "items": items} if items else None), paid_for, back, linked
+
+
+def payments(conn, log: list) -> dict:
+    """
+    Pending payments (his ask, Dec 23): money people owe him and money he owes people, the open ones
+    first and the finished ones after. What he owes clears when his Zelle to that person goes out.
+    """
+    marked = {r["id"]: r["marked_on"] for r in conn.execute("SELECT id, marked_on FROM payment_marks")}
+    outs = [dict(r) for r in conn.execute("SELECT id, who, what, amount, added_on FROM payments_added WHERE dir = 'out' ORDER BY added_on, rowid")]
+    pool = [dict(r) for r in conn.execute(
+        "SELECT LOWER(name) AS name, date, -amount AS left FROM transactions WHERE amount < 0 AND date >= ?"
+        " AND LOWER(name) LIKE '%zelle%' ORDER BY date", (min((o["added_on"] for o in outs), default="9999"),))]
+    log = list(log)
+    for o in outs:
+        e = {"id": o["id"], "dir": "out", "who": o["who"], "what": o["what"], "amount": round(o["amount"], 2), "left": round(o["amount"], 2),
+             "since": o["added_on"], "note": "", "paid": None, "how": "", "added": True}
+        log.append(e)
+        if o["id"] in marked:
+            e.update(left=0.0, paid=marked[o["id"]], how="mark")
+            continue
+        fits = [z for z in pool if z["date"] >= o["added_on"] and z["left"] > 0 and o["who"].split()[0].lower() in z["name"]]
+        # His Zelles to someone can be for rent too, so only one for exactly this amount clears it.
+        hit = next((z for z in fits if abs(z["left"] - o["amount"]) < 0.01), None)
+        if hit:
+            hit["left"] = 0.0
+            e.update(left=0.0, paid=hit["date"], how="zelle")
+    names = [e["who"] for e in log if e["who"]]
+    done = sorted((e for e in log if not e["left"]), key=lambda e: e["paid"] or "", reverse=True)
+    return {"open": sorted((e for e in log if e["left"]), key=lambda e: e["since"]), "done": done[:40],
+            "people": sorted(set(names), key=lambda n: -names.count(n))}
 
 
 # Reads his popup notes with Claude, paid from the API credit that comes with his plan.
@@ -341,6 +390,19 @@ def _mark(conn, a: dict) -> bool:
             conn.execute("INSERT INTO return_marks (id, state, marked_on) VALUES (?, ?, ?)"
                          " ON CONFLICT(id) DO UPDATE SET state = excluded.state, marked_on = excluded.marked_on",
                          (key, RETURN_MARKS[kind], today))
+    elif kind == "payment_add":
+        who, what = (re.sub(r"\s+", " ", str(a.get(k) or "")).strip() for k in ("who", "what"))
+        amount = a.get("amount")
+        if key.startswith("pay-") and who and isinstance(amount, (int, float)) and 0 < amount < 10000:
+            conn.execute("INSERT OR IGNORE INTO payments_added (id, dir, who, what, amount, added_on) VALUES (?, ?, ?, ?, ?, ?)",
+                         (key, "out" if a.get("dir") == "out" else "in", who[:40], what[:80] or "Payment", round(float(amount), 2), today))
+    elif kind == "payment_settled":
+        conn.execute("INSERT OR IGNORE INTO payment_marks (id, marked_on) VALUES (?, ?)", (key, today))
+    elif kind == "payment_open":  # not settled after all
+        conn.execute("DELETE FROM payment_marks WHERE id = ?", (key,))
+    elif kind == "payment_remove":
+        conn.execute("DELETE FROM payments_added WHERE id = ?", (key,))
+        conn.execute("DELETE FROM payment_marks WHERE id = ?", (key,))
     elif kind == "return_add":
         t = conn.execute("SELECT COALESCE(t.merchant_name, t.name) AS what, -t.amount AS amount, COALESCE(t.authorized_date, t.date) AS day,"
                          " a.mask, t.logo_url FROM transactions t JOIN accounts a ON a.id = t.account_id"
@@ -470,7 +532,8 @@ def snapshot(conn, today: date) -> dict:
 
     # Newest first: by purchase day, then by when the charge first showed up that day.
     counted.sort(key=lambda r: (r["date"], r.get("seen") or ""), reverse=True)
-    owing, paid_for, back, linked = _owed(conn)
+    asked_log: list[dict] = []
+    owing, paid_for, back, linked = _owed(conn, asked_log)
 
     def label(r):
         """A Zelle back says who sent it and what for, not the bank's raw line."""
@@ -634,6 +697,7 @@ def snapshot(conn, today: date) -> dict:
         "calendar": wallet.money_calendar(conn, today),
         "needs_from": wallet.NEEDS_FROM.isoformat(),
         "owed": owing,
+        "payments": payments(conn, asked_log),
         "bills": bills,
         "budget": wallet.monthly_budget(conn, today),
         "paychecks": wallet.paycheck_flow(conn, today),
@@ -669,6 +733,13 @@ def run() -> None:
     with db.connect() as conn:
         data = snapshot(conn, datetime.now(HOME).date())
     data["errors"] = out["errors"]
+    # The page's own version. An app left open keeps running the page it started with, so when this
+    # doesn't match the one it has, it reloads itself (Dec 23: an old page showed new numbers wrong).
+    page = ROOT / "docs" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    data["page"] = hashlib.sha256(html.encode()).hexdigest()[:12]
+    if os.environ.get("GITHUB_ACTIONS"):
+        page.write_text(html.replace('data-page="local"', f'data-page="{data["page"]}"', 1), encoding="utf-8")
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(base64.b64encode(seal(json.dumps(data).encode(), _key("WALLET_KEY"))).decode())
 

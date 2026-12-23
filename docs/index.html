@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="local">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -109,6 +109,7 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .nt b{display:block;font-weight:700;font-size:15px;line-height:1.25}
 .nt small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .nt::after{content:"";width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.9;margin-right:3px}
+.nt.has{grid-template-columns:36px minmax(0,1fr) auto auto}.nt .amt{font:800 16px/1.2 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nt:disabled{cursor:default}.nt:disabled::after{visibility:hidden}
 .nt:active:not(:disabled){opacity:.6}
 #pull.spin svg,#acct-pull.spin svg{animation:spin .9s linear infinite}
@@ -330,6 +331,8 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .mvlist{display:flex;flex-direction:column;gap:12px}
 /* Covering cards and bills (his ask, Dec 23): from, to, then why. The parts open on a tap. */
 .cv{display:flex;flex-direction:column;gap:12px}
+.cv+.cv,.cv+.cvdone{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
+.cv h3,.cvdone h3{margin:0;font:700 17px/1.25 var(--body)}.cvdone{display:flex;flex-direction:column;gap:10px}
 .cv p{margin:0;font-size:15px;line-height:1.45;color:var(--fg)}.cv p.sm{font-size:13px;color:var(--muted)}
 .cv p.cvwait{padding:11px 14px;border-radius:14px;background:var(--accent-soft);font-weight:600;font-size:14.5px}
 .cvbox{border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -574,6 +577,18 @@ html:has(.sheet:not([hidden])),html:has(.pop){overflow:hidden}
 .rpic{width:52px;height:52px;border-radius:14px;overflow:hidden;display:grid;place-items:center;flex:none;background:#fff;border:1px solid var(--line);color:#fff}
 .rpic img{width:100%;height:100%;object-fit:contain}.rpic svg{width:24px;height:24px}
 .rtag{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-weight:600;font-size:13px}
+.pgrp{gap:0}.phead{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding-bottom:12px}
+.phead .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font:800 20px var(--display)}
+.pgrp.out .av{background:var(--bad-soft);color:var(--bad)}.phead b{display:block;font-size:17px;line-height:1.25}
+.phead .amt{font:800 22px var(--display);font-variant-numeric:tabular-nums;color:var(--accent)}.pgrp.out .phead .amt{color:var(--bad)}
+.pgrp .ri,#pay-done .ri{grid-template-columns:minmax(0,1fr) auto 10px;min-height:60px;border-top:1px solid var(--line)}#pay-done .ri:first-child{border-top:0}
+.pgrp .ri::after,#pay-done .ri::after{content:"";width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg)}
+.pbtn{width:100%;min-height:50px;margin-top:12px;padding:13px;border-radius:14px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:600 15px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pbtn.alt{margin:0;border-color:var(--line);background:var(--surface);color:var(--fg)}.pbtn:active{opacity:.75}.pgrp .note{text-align:center;margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--bg)}
+.seg button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--muted);font:600 15px var(--body);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.sheet .share input.wide{width:min(210px,56%);margin-left:auto;text-align:left}
 .rtag.bad{background:var(--bad-soft);color:var(--bad)}
 .copyamt{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 13px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .copyamt.ok{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
@@ -754,7 +769,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     <button data-go="charges" id="go-charges" class="span3"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h4"/></svg></span><span class="lb">Charges<small class="mvfor" id="t-ch-sub"></small></span></button>
     <button data-go="calendar" id="go-cal" class="span3"><span class="ic" style="--c:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle class="dt" cx="8" cy="14" r="1"/><circle class="dt" cx="12" cy="14" r="1"/><circle class="dt" cx="16" cy="14" r="1"/></svg></span><span class="lb">Money calendar<small class="mvfor" id="t-cal-next"></small></span></button>
     <button data-go="needs" id="go-needs" class="span3"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="gro"><rect x="9.2" y="4.6" width="3.6" height="5" rx=".9"/><circle cx="15.4" cy="7.4" r="2"/></g><g class="cart"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></g></svg></span><span class="lb">Groceries &amp; gas</span><div class="needs2" id="t-needs"></div></button>
-    <button data-go="fund" id="go-fund" class="span3" hidden><span class="ic" style="--c:var(--purple)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8M2 7h20v5H2z"/><path class="rib" pathLength="1" d="M12 7v14"/><path class="bow" pathLength="1" d="M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/></svg></span><span class="lb">Black Friday Fund</span><b id="t-fund">—</b></button>
+    <button data-go="payments" id="go-pay" class="span3"><span class="ic" style="--c:var(--purple)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></svg></span><span class="lb">Pending payments<small class="mvfor" id="t-pay-sub"></small></span><b id="t-pay">—</b></button>
     <button data-go="accounts" id="go-cushion" class="span3" hidden><span class="ic" style="--c:#6B7F2E"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/></svg></span><span class="lb">Cushion<small class="mvfor" id="t-cushion-sub"></small></span><b id="t-cushion">—</b></button>
     <button data-go="returns" id="go-returns" class="span3" hidden><span class="ic" style="--c:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4.5L20 8v8.5L12 21l-8-4.5z"/><path d="M15.5 12.5H9M11.5 10L9 12.5l2.5 2.5"/></svg></span><span class="lb">Returns<small class="mvfor" id="t-ret-sub"></small></span><b id="t-ret">—</b></button>
     <button data-go="business" id="go-biz" class="span3" hidden><span class="ic" style="--c:var(--slate)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/></svg></span><span class="lb">Business expenses<small class="mvfor" id="t-biz-sub"></small></span><b id="t-biz">—</b></button>
@@ -829,6 +844,15 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     </section>
   </div>
 
+  <div data-view="payments" hidden>
+    <header class="top"><h1>Pending payments</h1></header>
+    <section class="card rhero" id="pay-hero"><span class="note">Coming to you</span><strong id="pay-total"></strong><span class="note" id="pay-more"></span></section>
+    <div id="pay-open" style="display:contents"></div>
+    <p class="note" id="pay-none">Nothing waiting right now. When you split a charge, it shows up here on its own.</p>
+    <button class="pbtn alt" id="pay-add" type="button">Add a payment</button>
+    <section class="card" id="pay-done"><h2>Completed</h2><p class="note">Most recent first</p><div class="rlist"></div></section>
+  </div>
+
   <div data-view="returns" hidden>
     <header class="top"><h1>Returns</h1></header>
     <section class="card rhero"><span class="note">Refunds on the way</span><strong id="ret-total"></strong><span class="note" id="ret-more"></span></section>
@@ -881,6 +905,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   <div class="q" id="ask-q"></div>
   <div class="note" id="ask-why"></div>
   <label class="share">Their share <span>$</span><input id="ask-share" type="number" inputmode="decimal" step="0.01" min="0"></label>
+  <label class="share">Who<input class="wide" id="ask-who" list="people" maxlength="40" autocomplete="off" autocapitalize="words"></label>
   <textarea id="ask-note" rows="2" placeholder="Anything else? (optional, goes to Claude)"></textarea>
   <div class="btns"><button class="main" id="ask-split">Split in half</button><button id="ask-solo">Just me</button><button id="ask-save" hidden>Just save the note</button><button class="later" id="ask-later">Ask me later</button></div>
 </section></div>
@@ -903,6 +928,23 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   <div class="note" id="rd-why"></div>
   <div class="btns"><button class="main" id="rd-yes"></button><button id="rd-no"></button><button id="rd-close">Close</button></div>
 </section></div>
+<div class="sheet" id="py-sheet" hidden><section class="card">
+  <div class="eyebrow" id="py-eye"></div>
+  <div class="q" id="py-q"></div>
+  <div class="facts" id="py-facts"></div>
+  <div class="note" id="py-why"></div>
+  <div class="btns"><button class="main" id="py-zelle"></button><button id="py-mark"></button><button id="py-drop"></button><button id="py-close">Close</button></div>
+</section></div>
+<div class="sheet" id="pa-sheet" hidden><section class="card">
+  <div class="eyebrow">Add a payment</div>
+  <div class="seg"><button type="button" id="pa-in" aria-pressed="true">They owe me</button><button type="button" id="pa-out" aria-pressed="false">I owe them</button></div>
+  <label class="share">Who<input class="wide" id="pa-who" list="people" maxlength="40" autocomplete="off" autocapitalize="words"></label>
+  <label class="share">What for<input class="wide" id="pa-what" maxlength="80" autocomplete="off" autocapitalize="sentences"></label>
+  <label class="share">Amount <span>$</span><input id="pa-amt" type="number" inputmode="decimal" step="0.01" min="0"></label>
+  <div class="note" id="pa-note"></div>
+  <div class="btns"><button class="main" id="pa-yes">Add it</button><button id="pa-cancel">Cancel</button></div>
+</section></div>
+<datalist id="people"></datalist>
 <div class="sheet" id="ra-sheet" hidden><section class="card">
   <div class="eyebrow">Add a return</div>
   <div class="q" id="ra-q"></div>
@@ -914,7 +956,6 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
 <div class="sheet" id="mv-sheet" hidden><section class="card">
   <div class="eyebrow" id="mv-count">Set aside for bills</div>
   <div class="q" id="mv-q"></div>
-  <div class="mvbal" id="mv-bal"></div>
   <div class="mvlist" id="mv-list"></div>
   <div class="btns"><button id="mv-later">Later</button></div>
 </section></div>
@@ -982,6 +1023,11 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     let w=last;
     if(text!==onScreen){
       try{w=await unlock(text)}catch(e){msg(e.name==="OperationError"?"The key doesn't match. Open the page from the Tracker app.":"Couldn't read the numbers. Tap the round arrow to try again.");return}
+      // An app left open keeps the page it started with. If a newer one is out, load it (once per version).
+      const mine=document.documentElement.dataset.page;let tried=null;try{tried=sessionStorage.getItem("wallet.page")}catch(e){tried=w.page}
+      if(w.page&&mine!=="local"&&mine!==w.page&&tried!==w.page&&!document.querySelector(".sheet:not([hidden]),.story,.pop")){
+        try{sessionStorage.setItem("wallet.page",w.page);localStorage.setItem("wallet.blob",text);await fetch(location.pathname,{cache:"reload"})}catch(e){}
+        location.reload();return}
       settle(w);render(w);onScreen=text;try{localStorage.setItem("wallet.blob",text)}catch(e){}}
     if(!$("pull").classList.contains("spin"))msg(bankTrouble(w));
     fresh(w);autoPull(w);takeGo();
@@ -1013,7 +1059,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     document.querySelectorAll("#t-needs .nbar i").forEach((f,i)=>{f.style.transformOrigin="left";
       f.animate([{transform:"scaleX(0)"},{transform:"none"}],{duration:700,delay:450+i*80,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"})});
     // The numbers on the tiles count up too.
-    ["t-acct","t-bills","t-fund"].forEach(id=>{const n=$(id),m=n&&n.textContent.match(/^(-?)\$([\d,]+)(.*)$/);if(!m)return;
+    ["t-acct","t-bills"].forEach(id=>{const n=$(id),m=n&&n.textContent.match(/^(-?)\$([\d,]+)(.*)$/);if(!m)return;
       const v=+m[2].replace(/,/g,""),t0=performance.now()+260,d=750;
       const step=t=>{const k=Math.max(0,Math.min((t-t0)/d,1)),e=1-Math.pow(1-k,3);n.textContent=m[1]+"$"+Math.round(v*e).toLocaleString("en-US")+m[3];if(k<1)requestAnimationFrame(step)};
       requestAnimationFrame(step)});
@@ -1079,8 +1125,8 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const cash=(w.accounts||[]).filter(a=>a.type==="depository").reduce((s,a)=>s+(a.balance||0),0);$("t-acct").textContent=money(cash)+" cash";
     $("s-today").textContent=money(w.spent_today);$("s-3d").textContent=money(w.spent_3d);$("s-tip").textContent=money(w.tip_estimate);
     $("go-cushion").hidden=!w.cushion;if(w.cushion){$("t-cushion").textContent=money(w.cushion.amount);$("t-cushion-sub").textContent=`Reserved in ${w.cushion.where}, not for spending`}
-    $("go-fund").hidden=!(w.fund&&w.fund.show!==false);if(w.fund){$("t-fund").textContent=w.fund.left<-0.5?money(-w.fund.left)+" over":money(w.fund.left)+" left";$("t-fund").classList.toggle("neg",w.fund.left<-0.5)}
-    [["groceries",()=>drawNeeds(w)],["fund",()=>drawFund(w.fund)],["returns",()=>drawReturns(w)],["business",()=>drawBiz(w.business)],["accounts",()=>drawAccounts(w)],["calendar",()=>drawCalendar(w)],
+
+    [["groceries",()=>drawNeeds(w)],["fund",()=>drawFund(w.fund)],["returns",()=>drawReturns(w)],["payments",()=>drawPayments(w)],["business",()=>drawBiz(w.business)],["accounts",()=>drawAccounts(w)],["calendar",()=>drawCalendar(w)],
       ["owed",()=>drawOwed(w)],["bills",()=>drawBills(w)],["spent",()=>drawSpent(w)],["charges",()=>drawCharges(w)]].forEach(([n,f])=>part(n,f));
     if(storyEl)storyEl._missed=true;  // no pop-ups under the Story; they wait until it closes
     if(quiet||storyEl)part("transfers",()=>moveTile(w));
@@ -1561,7 +1607,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const q=cur=open[0];modeSheet(false);
     $("ask-count").textContent=open.length>1?`Quick question · 1 of ${open.length}`:"Quick question";
     $("ask-q").textContent=`Was ${q.merchant} ${"$"+q.amount.toFixed(2)} split?`;
-    if($("ask-share").dataset.q!==q.id){$("ask-share").dataset.q=q.id;$("ask-share").value=(q.amount/2).toFixed(2)}
+    if($("ask-share").dataset.q!==q.id){$("ask-share").dataset.q=q.id;$("ask-share").value=(q.amount/2).toFixed(2);$("ask-who").value=usual(w)}
     $("ask-why").textContent=`${fmt(q.date)}${q.pending?" · pending":""} · ${q.why}.`;splitLabel();
     $("sheet").hidden=false;
   }
@@ -1573,7 +1619,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     cur={id:t.id,merchant:t.merchant,amount:amt,date:t.date,pending:t.pending};modeSheet(true);
     $("ask-count").textContent="Tell Claude";
     $("ask-q").textContent=`${t.merchant} $${amt.toFixed(2)}`;
-    $("ask-share").dataset.q=t.id;$("ask-share").value=(amt/2).toFixed(2);
+    $("ask-share").dataset.q=t.id;$("ask-share").value=(amt/2).toFixed(2);$("ask-who").value=usual(last);
     $("ask-why").textContent=`${fmt(t.date)}${t.pending?" · pending":""} · ${t.category}. Split it, mark it yours, or just leave a note.`;
     splitLabel();$("sheet").hidden=false;
   }
@@ -1605,8 +1651,10 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const a={id:q.id,answer:kind};if(note)a.note=note;
     const share=parseFloat($("ask-share").value);
     if(kind==="split"&&share>0&&Math.abs(share-q.amount/2)>=0.01)a.share=share;
+    const who=$("ask-who").value.trim();if(kind==="split"&&who)a.who=who;
     enqueue(a);
     if(kind!=="note")toast(kind==="solo"?`${q.merchant}: just yours`:`${q.merchant}: ${a.share?"they owe "+cents(a.share):"split in half"}`,()=>undoAnswer(q.id));
+    if(last)part("payments",()=>drawPayments(last));
     if(manual){modeSheet(false);cur=null;$("sheet").hidden=true;spin(true);try{await pull(true)}finally{spin(false)}if(last)ask(last);return}
     if(last)ask(last);
     if(!open.length){$("sheet").hidden=true;spin(true);try{await pull(true)}finally{spin(false)}}
@@ -1623,7 +1671,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   // What he just did shows right away, before the wallet's next run has it: the last answer waiting
   // in the outbox wins over what the snapshot says.
   const lastSaid=(id,kinds)=>outbox().filter(a=>a.id===id&&kinds.includes(a.answer)).pop();
-  async function send(a,say,undo){enqueue(a);if(say)toast(say,undo);if(last){part("bills",()=>drawBills(last));part("returns",()=>drawReturns(last));part("bell",()=>drawBell(last))}
+  async function send(a,say,undo){enqueue(a);if(say)toast(say,undo);if(last){part("bills",()=>drawBills(last));part("returns",()=>drawReturns(last));part("payments",()=>drawPayments(last));part("bell",()=>drawBell(last))}
     spin(true);try{await pull(true)}finally{spin(false)}}
 
   // How he answered "was it split?" for a charge, and taking it back.
@@ -1678,6 +1726,72 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
         if(k==="send"&&r.by){const n=daysTo(r.by,w);t.append(el("span","rtag"+(n<=3?" bad":""),leftTag(n)))}
         if(r.late)t.append(el("span","rtag bad","Refund is late"));
         b.append(retPic(r),t,el("span","amt",cents(r.amount)));b.onclick=()=>returnSheet(r);box.append(b)})})}
+  // Pending payments (his ask, Dec 23): who owes him, who he owes, and the finished ones under them.
+  // What he just did (still in the outbox) shows right away.
+  const usual=w=>((w&&w.payments&&w.payments.people)||[])[0]||"";
+  function paymentsNow(w){
+    const P=w.payments||{}, L=[...(P.open||[]),...(P.done||[])].map(x=>({...x}));
+    outbox().forEach(a=>{const i=L.findIndex(x=>x.id===a.id), x=L[i], owe=n=>{if(x)Object.assign(x,n);else L.push(n)};
+      if(a.answer==="payment_add"){if(!x)L.push({id:a.id,dir:a.dir,who:a.who,what:a.what||"Payment",amount:a.amount,left:a.amount,since:w.today,added:true})}
+      else if(a.answer==="split"){const t=[...(w.charges||[]),...(w.history||[])].find(t=>t.id===a.id);if(!t)return;const n=Math.round((a.share||(-t.amount+(t.tip||0))/2)*100)/100;
+        owe({id:a.id,dir:"in",who:a.who||"",what:t.merchant,amount:n,left:n,since:w.today,split:true,paid:null,how:""})}
+      else if(x&&(a.answer==="payment_remove"||(x.split&&/^(undo|solo)$/.test(a.answer))))L.splice(i,1);
+      else if(x&&a.answer==="payment_settled")Object.assign(x,{left:0,paid:w.today,how:"mark"});
+      else if(x&&a.answer==="payment_open")Object.assign(x,{left:x.amount,paid:null,how:""})});
+    return {open:L.filter(x=>x.left>=0.005),done:L.filter(x=>!(x.left>=0.005)).sort((a,b)=>(a.paid||"")<(b.paid||"")?1:-1)}}
+  const addUp=L=>L.reduce((n,x)=>n+x.left,0);
+  // One group per person and direction: they're settled with one Zelle.
+  const payGroups=L=>{const G=[];L.forEach(x=>{let g=G.find(g=>g.who===x.who&&g.dir===x.dir);if(!g)G.push(g={who:x.who,dir:x.dir,items:[]});g.items.push(x)});
+    G.forEach(g=>g.total=addUp(g.items));return G.sort((a,b)=>(a.dir==="in"?0:1)-(b.dir==="in"?0:1)||b.total-a.total)};
+  const owesText=g=>g.dir==="in"?`${g.who||"Someone"} owes you`:`You owe ${g.who||"someone"}`;
+  // Zelle in the Chase app (its site in a browser), with the amount copied. He sends it himself.
+  function openZelle(amount,who){copyText(amount.toFixed(2));const Z=store("wallet.zelled")||{};Z[who||"-"]=last.today;store("wallet.zelled",Z);
+    toast(`${amount.toFixed(2)} copied. Opening Zelle`);
+    if(window.App&&App.openBank)App.openBank("chase","zelle");else window.open(BANKS.chase.go.zelle,"_blank","noopener");
+    part("payments",()=>drawPayments(last))}
+  function drawPayments(w){
+    const P=paymentsNow(w), G=payGroups(P.open), In=P.open.filter(x=>x.dir==="in"), Out=P.open.filter(x=>x.dir==="out"), i=addUp(In), o=addUp(Out), Z=store("wallet.zelled")||{};
+    $("people").innerHTML="";((w.payments&&w.payments.people)||[]).forEach(n=>{const x=document.createElement("option");x.value=n;$("people").append(x)});
+    $("t-pay").textContent=i?cents(i):o?cents(o):"All settled";$("t-pay").classList.toggle("neg",!i&&!!o);
+    const names=d=>[...new Set(G.filter(g=>g.dir===d).map(g=>g.who||(d==="in"?"Someone":"someone")))];
+    $("t-pay-sub").textContent=[i?`${names("in").join(" and ")} owe${names("in").length>1?"":"s"} you`:"",o?`${i?"you":"You"} owe ${names("out").join(" and ")}${i?" "+cents(o):""}`:""].filter(Boolean).join(", ");
+    $("pay-hero").hidden=!P.open.length;$("pay-total").textContent=cents(i);$("pay-more").textContent=o?`You owe ${cents(o)}`:"";$("pay-none").hidden=!!P.open.length;
+    const row=x=>{const b=el("button","ri"), t=el("span"), done=!(x.left>=0.005);b.type="button";
+      t.append(el("b",null,x.what),el("small",null,done?`${x.who?(x.dir==="in"?x.who+" paid you":"You paid "+x.who):"Paid"}${x.how==="mark"?", marked by you":""}${x.paid?" · "+fmt(x.paid):""}`
+        :`Since ${fmt(x.since)}${x.left<x.amount-0.005?` · ${cents(x.amount-x.left)} of ${cents(x.amount)} paid`:""}`));
+      b.append(t,el("span","amt",cents(done?x.amount:x.left)));b.onclick=()=>paySheet(x);return b};
+    const O=$("pay-open");O.innerHTML="";
+    G.forEach(g=>{const C=el("section","card pgrp "+g.dir), h=el("div","phead"), n=el("div");
+      n.append(el("b",null,owesText(g)));h.append(el("span","av",(g.who||"?").charAt(0).toUpperCase()),n,el("span","amt",cents(g.total)));C.append(h);
+      g.items.forEach(x=>C.append(row(x)));
+      const b=el("button","pbtn",`${g.dir==="in"?"Request":"Send"} ${cents(g.total)} with Zelle`);b.type="button";b.onclick=()=>openZelle(g.total,g.who);C.append(b);
+      C.append(el("div","note",Z[g.who||"-"]?`You last opened Zelle for this ${Z[g.who||"-"]===w.today?"today":fmt(Z[g.who||"-"])}`:"Opens Chase with the amount copied"));O.append(C)});
+    const D=$("pay-done").querySelector(".rlist");D.innerHTML="";$("pay-done").hidden=!P.done.length;P.done.forEach(x=>D.append(row(x)))}
+  function paySheet(x){
+    const done=!(x.left>=0.005), F=$("py-facts"), shut=f=>()=>{$("py-sheet").hidden=true;f()};F.innerHTML="";
+    $("py-eye").textContent=done?"Completed":owesText(x);$("py-q").textContent=`${x.what}, ${cents(done?x.amount:x.left)}`;
+    [[x.dir==="in"?"From":"To",x.who||"Not named"],x.left<x.amount-0.005&&!done&&["Full amount",cents(x.amount)],["Since",longDay(x.since)],
+      done&&["Paid",x.paid?longDay(x.paid):"Yes"],done&&["How",x.how==="mark"?"You marked it":"Zelle"],["Added",x.split?"You split this charge":x.added?"By you":"By Claude"]]
+      .filter(Boolean).forEach(([k,v])=>{const d=el("div");d.append(el("span",null,k),el("b",null,v));F.append(d)});
+    $("py-why").textContent=[x.note?x.note.charAt(0).toUpperCase()+x.note.slice(1)+".":"",done?"":"It moves to Completed on its own when the Zelle shows up at your bank."].filter(Boolean).join(" ");$("py-why").hidden=!$("py-why").textContent;
+    $("py-zelle").hidden=done;$("py-zelle").textContent=`${x.dir==="in"?"Request":"Send"} ${cents(x.left)} with Zelle`;$("py-zelle").onclick=shut(()=>openZelle(x.left,x.who));
+    const mark=(answer,say,back)=>shut(()=>send({id:x.id,answer},say,()=>send({id:x.id,answer:back},"Undone")));
+    $("py-mark").hidden=done&&x.how!=="mark";$("py-mark").textContent=done?"It's not settled yet":"Settled another way";
+    $("py-mark").onclick=done?mark("payment_open","Back on the list","payment_settled"):mark("payment_settled","Moved to Completed","payment_open");
+    $("py-drop").hidden=done||!(x.added||x.split);$("py-drop").textContent=x.split?"Undo the split":"Remove it";
+    $("py-drop").onclick=shut(()=>x.split?undoAnswer(x.id):send({id:x.id,answer:"payment_remove"},"Removed"));
+    $("py-sheet").hidden=false}
+  $("py-close").onclick=()=>{$("py-sheet").hidden=true};
+  let payDir="in";
+  const setDir=d=>{payDir=d;$("pa-in").setAttribute("aria-pressed",String(d==="in"));$("pa-out").setAttribute("aria-pressed",String(d==="out"));
+    $("pa-note").textContent=d==="in"?"It clears on its own when their Zelle comes in.":"It clears on its own when your Zelle to them for this amount goes out."};
+  $("pa-in").onclick=()=>setDir("in");$("pa-out").onclick=()=>setDir("out");
+  $("pay-add").onclick=()=>{setDir("in");$("pa-who").value=usual(last);$("pa-what").value="";$("pa-amt").value="";$("pa-sheet").hidden=false};
+  $("pa-cancel").onclick=()=>{$("pa-sheet").hidden=true};
+  $("pa-yes").onclick=()=>{const who=$("pa-who").value.trim(), v=Math.round(parseFloat($("pa-amt").value)*100)/100;
+    if(!who){$("pa-who").focus();return}if(!(v>0&&v<10000)){$("pa-amt").focus();return}
+    const id="pay-"+newRid();$("pa-sheet").hidden=true;
+    send({id,answer:"payment_add",dir:payDir,who,what:$("pa-what").value.trim(),amount:v},"Added",()=>send({id,answer:"payment_remove"},"Removed"))};
   function returnSheet(r){
     const h=$("rd-head");h.innerHTML="";h.append(retPic(r),el("div","q",r.what));const F=$("rd-facts");F.innerHTML="";
     [["Refund",cents(r.amount)],r.state==="send"&&r.by&&["Back by",longDay(r.by)],r.store&&r.store!==r.what&&[r.state==="send"?"Goes back to":"Store",r.store],r.bought&&["Bought",longDay(r.bought)],
@@ -1953,80 +2067,55 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   function bankLink(bank,what,label){const b=BANKS[bank], a=el("a","bankgo",label);a.href=(b.go&&b.go[what])||b.url;a.target="_blank";a.rel="noopener";
     a.setAttribute("aria-label",`Open ${b.n}, ${what==="zelle"?"Zelle":"transfers"}`);
     a.onclick=e=>{e.stopPropagation();if(window.App&&App.openBank){e.preventDefault();App.openBank(bank,what)}};return a}
-  const cvOpen={};
-  function coverCard(w,m,list){
-    const C=el("div","cv"), a=acctOf(m.from), ticks=store("wallet.moved")||{}, done=m.done||!!ticks[m.id], total=m.pays.reduce((n,p)=>n+p.a,0), more=list.filter(x=>x.kind==="cover").indexOf(m)>0;
-    const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    C.append(el("p",null,`Your cards and bills come to ${money(total)}. Checking has ${money(m.to_has)}${more?" after the first move":""}, so it needs ${money(m.amount)} more${m.to_after<total-1?" from here, then the rest":""}.`));
-    const wait=done?"":coverWait(w);if(wait)C.append(el("p","cvwait",wait));
+  const cvOpen={}, CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const whole=n=>Math.abs(n%1)<0.005?money(n):cents(n);
+  // A line that opens to show what's inside it.
+  function foldLine(id,title,amt,lines,extra){const S=el("div","cvsec"), b=el("button"), D=el("dl");b.type="button";
+    const set=()=>{b.setAttribute("aria-expanded",String(!!cvOpen[id]));D.hidden=!cvOpen[id]};
+    b.append(el("span",null,title),el("b",null,amt));b.insertAdjacentHTML("beforeend",CHEV);b.onclick=()=>{cvOpen[id]=!cvOpen[id];set()};
+    lines.forEach(([t,v,c])=>{const r=el("div",c||null);r.append(el("dt",null,t),el("dd",null,v));D.append(r)});if(extra)D.append(extra);set();S.append(b,D);return S}
+  const withParts=rows=>rows.flatMap(r=>[[r.t,cents(r.a)],...(r.parts||[]).map(p=>[p.t,cents(p.a),"p"])]);
+  // A transfer's own list ("why" from the wallet) as lines, and any sentence in it.
+  const whyLines=m=>[].concat(m.why||[]).filter(x=>x&&x.t).flatMap(x=>[[x.t,x.a||"",x.total?"tot":null],...(x.parts||[]).map(p=>[p.t,p.a||"","p"])]);
+  const whyText=m=>[].concat(m.why||[]).filter(x=>typeof x==="string").join(" ");
+  function moveCard(w,m,bal,alone){
+    const C=el("div","cv"), a=acctOf(m.from), b=acctOf(m.to), done=!!(store("wallet.moved")||{})[m.id], cover=m.kind==="cover"&&m.pays;
+    const has=cover?m.has:bal[a.key], toHas=cover?m.to_has:bal[b.key], after=has==null?null:has-m.amount, toAfter=toHas==null?null:toHas+m.amount;
+    if(has!=null)bal[a.key]=after;if(toHas!=null)bal[b.key]=toAfter;
+    if(!alone)C.append(el("h3",null,m.what));
+    if(cover){const total=m.pays.reduce((n,p)=>n+p.a,0), later=/^cover/.test(m.id)&&bal._covered;bal._covered=true;
+      C.append(el("p",null,`Your cards and bills come to ${money(total)}. Checking has ${money(toHas)}${later?" after the first move":""}, so it needs ${money(m.amount)} more${toAfter<total-1?" from here, then the rest":""}.`));
+      const wait=done?"":coverWait(w);if(wait)C.append(el("p","cvwait",wait))}
+    else{if(alone)C.append(el("p",null,`For ${m.what.charAt(0).toLowerCase()+m.what.slice(1)}.`));if(m.because||whyText(m))C.append(el("p",null,m.because||whyText(m)+"."))}
     const box=el("div","cvbox"), acct=(k,s,now,then)=>{const r=el("div","cvacct"), t=el("div"), n=el("div","n");t.append(el("small",null,k),el("b",null,fullAcct(s)));
-      n.append(el("small",null,`${money(now)} now`),el("b",null,`${money(then)} after`));r.append(bankBadge(acctOf(s).bank),t,n);return r};
+      if(now!=null)n.append(el("small",null,`${money(now)} now`),el("b",null,`${money(then)} after`));r.append(bankBadge(acctOf(s).bank),t,n);return r};
     const go=el("div","cvgo");go.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>';
-    go.append(el("span",null,"Move "+money(m.amount)),el("small",null,a.bank==="chase"?"Instant":"Takes 1 to 3 days"));
-    box.append(acct("From",m.from,m.has,m.after),go,acct("To",m.to,m.to_has,m.to_after));C.append(box);
-    const secs=el("div","cvbox"), sec=(key,title,amt,rows,extra)=>{const id=m.id+"|"+key, S=el("div","cvsec"), b=el("button"), D=el("dl");b.type="button";
-      const set=()=>{b.setAttribute("aria-expanded",String(!!cvOpen[id]));D.hidden=!cvOpen[id]};
-      b.append(el("span",null,title),el("b",null,money(amt)));b.insertAdjacentHTML("beforeend",chev);b.onclick=()=>{cvOpen[id]=!cvOpen[id];set()};
-      const line=(t,v,c)=>{const r=el("div",c||null);r.append(el("dt",null,t),el("dd",null,v));D.append(r)};
-      rows.forEach(r=>{line(r.t,cents(r.a));(r.parts||[]).forEach(p=>line(p.t,cents(p.a),"p"))});(extra||[]).forEach(r=>line(r.t,r.a,r.c));
-      set();S.append(b,D);secs.append(S)};
-    sec("pays","What it pays for",total,m.pays,[{t:"Already in checking",a:"−"+cents(m.to_has)},{t:"Still needed",a:cents(total-m.to_has),c:"tot"}]);
-    if((m.stays||[]).length)sec("stays",`What stays in ${fullAcct(m.from)}`,m.after,m.stays);
-    C.append(secs);if(m.because)C.append(el("p","sm",`Why ${fullAcct(m.from)}? ${m.because}`));
-    const B=el("div","btns"), two=el("div","two"), mk=(t,fn)=>{const b=el("button",null,t);b.type="button";b.onclick=()=>fn(b);return b};
+    go.append(el("span",null,"Move "+whole(m.amount)),el("small",null,a.bank==="chase"&&b.bank==="chase"?"Instant":"Takes 1 to 3 days"));
+    box.append(acct("From",m.from,has,after),go,acct("To",m.to,toHas,toAfter));C.append(box);
+    const secs=el("div","cvbox");
+    if(cover){const total=m.pays.reduce((n,p)=>n+p.a,0);
+      secs.append(foldLine(m.id+"|pays","What it pays for",money(total),[...withParts(m.pays),["Already in checking","−"+cents(toHas)],["Still needed",cents(total-toHas),"tot"]]));
+      if((m.stays||[]).length)secs.append(foldLine(m.id+"|stays",`What stays in ${fullAcct(m.from)}`,money(after),withParts(m.stays)))}
+    else{const L=whyLines(m);if(L.length)secs.append(foldLine(m.id+"|pays","What it's for",whole(m.amount),L))}
+    if(secs.children.length)C.append(secs);
+    if(cover&&m.because)C.append(el("p","sm",`Why ${fullAcct(m.from)}? ${m.because}`));
+    const B=el("div","btns"), two=el("div","two"), mk=(t,fn)=>{const x=el("button",null,t);x.type="button";x.onclick=()=>fn(x);return x};
     const tick=on=>{const t=store("wallet.moved")||{};if(on)t[m.id]=Date.now();else delete t[m.id];store("wallet.moved",t);showMoves(w,true);moveTile(w);drawCover(w);drawBell(w)};
-    if(done){if(!m.done)B.append(mk("Undo, I haven't moved it",()=>tick(false)))}
-    else{const o=bankLink(m.bank,"transfer",`Open ${BANKS[m.bank]?BANKS[m.bank].n:"the bank"} to move it`);o.className="main";
-      two.append(mk(`Copy ${m.amount.toFixed(2)}`,async b=>{const ok=await copyText(m.amount.toFixed(2)), was=`Copy ${m.amount.toFixed(2)}`;b.textContent=ok?"Copied ✓":"Couldn't copy";setTimeout(()=>b.textContent=was,2200)}),mk("I moved it",()=>tick(true)));B.append(o,two)}
+    if(done)B.append(mk("Undo, I haven't moved it",()=>tick(false)));
+    else{const o=bankLink(m.bank,"transfer",`Open ${BANKS[m.bank]?BANKS[m.bank].n:"the bank"} to move it`), was=`Copy ${m.amount.toFixed(2)}`;o.className="main";
+      two.append(mk(was,async x=>{const ok=await copyText(m.amount.toFixed(2));x.textContent=ok?"Copied ✓":"Couldn't copy";setTimeout(()=>x.textContent=was,2200)}),mk("I moved it",()=>tick(true)));B.append(o,two)}
     C.append(B);return C}
   function showMoves(w,manual){
-    const ticks=store("wallet.moved")||{};
-    const open=openMoves(w), cvs=(w.to_move||[]).filter(m=>m.kind==="cover"&&m.pays&&!m.done), list=cvs.length&&open.every(o=>o.kind==="cover")?cvs:(w.to_move||[]).filter(m=>!m.done||(m.kind==="payday"&&!(open.length&&open.every(o=>o.kind==="cover"))));
+    const open=openMoves(w), left=(w.to_move||[]).filter(m=>!m.done), past=(w.to_move||[]).filter(m=>m.done&&m.kind==="payday");
     if(!open.length&&!manual){$("mv-sheet").hidden=true;return}
-    const pay=open.some(m=>m.kind==="payday");
-    $("mv-count").textContent=open.length&&open.every(m=>m.kind==="cover")?"Cover your cards":"Set aside for bills"+(pay?" · payday":"");
-    $("mv-q").textContent=open.length?`${open.length} transfer${open.length===1?"":"s"} to make`:"All moved";
-    // The accounts these touch, with what each holds right now.
-    const B=$("mv-bal"), seen={}, net={};B.innerHTML="";
-    open.forEach(m=>{const a=acctOf(m.from).key, b=acctOf(m.to).key;net[a]=(net[a]||0)-m.amount;net[b]=(net[b]||0)+m.amount});
-    list.forEach(m=>[m.from,m.to].forEach(s=>{const a=acctOf(s);if(seen[a.key])return;seen[a.key]=1;
-      const hit=(w.accounts||[]).find(x=>x.mask===a.mask), c=el("div","mvacct");
-      c.append(bankBadge(a.bank,true),el("small",null,a.name),el("b",null,hit?money(hit.balance):"—"));
-      const d=net[a.key]||0;if(Math.abs(d)>=0.5)c.append(el("em",d>0?"in":"out",(d>0?"+":"")+money(d)));
-      c.title=`${a.bank&&BANKS[a.bank]?BANKS[a.bank].n+" ":""}${a.name}${a.mask?" ··"+a.mask:""}`;B.append(c)}));
-    // Only covering cards and bills: that card shows the balances itself.
-    const only=list.length&&list.every(m=>m.kind==="cover"&&m.pays), sum=list.reduce((n,m)=>n+m.amount,0);
-    if(only){$("mv-count").textContent=`Before payday, ${longDay(w.next_payday)}`;$("mv-q").textContent=open.length?`Move ${money(sum)} to checking`:"Marked as moved"}
-    B.hidden=!B.children.length||only;
-    // One group per bank you'd open to do them.
-    const L=$("mv-list"), groups=[];L.innerHTML="";
-    list.filter(m=>m.kind==="cover"&&m.pays).forEach(m=>L.append(coverCard(w,m,list)));
-    list.filter(m=>!(m.kind==="cover"&&m.pays)).forEach(m=>{let g=groups.find(g=>g.bank===m.bank);if(!g)groups.push(g={bank:m.bank,items:[]});g.items.push(m)});
-    groups.forEach(g=>{const G=el("div","mvgrp"), bk=BANKS[g.bank];
-      if(bk){const h=el("div","mvbank");
-        h.append(bankBadge(g.bank),el("span",null,bk.n),bankLink(g.bank,"transfer","Transfer ↗"));
-        if(bk.go&&bk.go.zelle)h.append(bankLink(g.bank,"zelle","Zelle ↗"));G.append(h)}
-      g.items.forEach(m=>{
-        const done=m.done||!!ticks[m.id], r=el("label","mv"+(m.done?" done":"")), cb=document.createElement("input"), a=acctOf(m.from), b=acctOf(m.to);
-        cb.type="checkbox";cb.checked=done;cb.disabled=!!m.done;
-        cb.onchange=()=>{const t=store("wallet.moved")||{};if(cb.checked)t[m.id]=Date.now();else delete t[m.id];store("wallet.moved",t);showMoves(w,true);moveTile(w)};
-        const t=el("span","t"), rt=el("span","rt");
-        rt.append(bankBadge(a.bank,true),el("span",null,a.name),el("i",null,"→"),bankBadge(b.bank,true),el("span",null,b.name));
-        t.append(el("b",null,m.what.replace(" and yearly"," & yearly")));const why=[].concat(m.why||[]);if(why.length){const u=el("ul","why");u.onclick=e=>e.preventDefault();why.forEach(x=>{const li=el("li"), wk=m.id+"|"+x.t;if(x.h||x.n){li.className=x.h?"hd":"note";li.textContent=x.h||x.n}else if(typeof x==="string"){if(x[0]==="("){li.className="note";x.split(/(\$[\d,.]*\d)/).forEach((p,i)=>li.append(i%2?el("span","neg",p):document.createTextNode(p)))}else li.textContent=x}
-          else if(x.parts){li.className="more"+(openWhy[wk]?" open":"");const tg=el("button"), sub=el("ul");tg.type="button";tg.append(el("span",null,x.t),el("span",null,x.a));
-            tg.onclick=e=>{e.preventDefault();e.stopPropagation();openWhy[wk]=!openWhy[wk];li.classList.toggle("open",!!openWhy[wk])};
-            x.parts.forEach(q=>{const s=el("li");s.append(el("span",null,q.t),el("span",null,q.a));sub.append(s)});li.append(tg,sub)}
-          else{li.append(el("span",null,x.t),el("span",(x.a||"")[0]==="−"?"neg":null,x.a));if(x.total)li.className="tot"}u.append(li)});t.append(u)}t.append(rt);
-        if(!done&&m.kind!=="cover"){const amt=Math.abs(m.amount%1)<0.005?money(m.amount):cents(m.amount), nm=x=>(BANKS[x.bank]?BANKS[x.bank].n+" ":"")+x.name;
-          t.append(el("span","owe",/checking/i.test(b.name)?`${nm(a)} owes you ${amt}`:`You owe ${amt} to ${b.name}`))}
-        const amt=el("span","a");amt.append(el("b",null,Math.abs(m.amount%1)<0.005?money(m.amount):cents(m.amount)),
-          el("small",null,m.done?"Moved ✓":a.bank==="chase"&&b.bank==="chase"?"Instant":"1–3 days"));
-        // The amount, ready to paste into the bank (always with cents, so "553" can't turn into $5.53).
-        if(!done){const c=el("button","copyamt","Copy");c.type="button";c.setAttribute("aria-label",`Copy ${m.amount.toFixed(2)}`);
-          c.onclick=async e=>{e.preventDefault();e.stopPropagation();const ok=await copyText(m.amount.toFixed(2));c.textContent=ok?"Copied ✓":"Couldn't copy";c.classList.toggle("ok",ok);setTimeout(()=>{c.textContent="Copy";c.classList.remove("ok")},2200)};amt.append(c)}
-        r.append(cb,el("span","ck"),t,amt);
-        G.append(r)});
-      L.append(G)});
+    const covers=open.length>0&&open.every(m=>m.kind==="cover"), one=open.length===1?open[0]:null, sum=open.reduce((n,m)=>n+m.amount,0);
+    $("mv-count").textContent=covers?`Before payday, ${longDay(w.next_payday)}`:open.some(m=>m.kind==="payday")?"Set aside for bills · payday":"Transfers";
+    $("mv-q").textContent=covers?`Move ${money(sum)} to checking`:one?`Move ${whole(one.amount)} to ${fullAcct(one.to)}`:open.length?`${open.length} transfers to make`:left.length?"Marked as moved":"All moved";
+    // What each account holds, carried from one transfer to the next so "after" is right.
+    const bal={}, L=$("mv-list");(w.accounts||[]).forEach(x=>{if(x.mask)bal[x.mask]=x.balance});L.innerHTML="";
+    left.forEach(m=>L.append(moveCard(w,m,bal,left.length===1)));
+    if(past.length){const D=el("div","cvdone"), box=el("div","cvbox");D.append(el("h3",null,"Already moved this paycheck"));
+      past.forEach(m=>box.append(foldLine(m.id+"|done",m.what,whole(m.amount),[["From",fullAcct(m.from)],["To",fullAcct(m.to)],...whyLines(m)],m.because?el("p","sm",m.because):null)));D.append(box);L.append(D)}
     $("mv-later").textContent=open.length?"Later":"Done";$("mv-later").className=open.length?"":"main";
     $("sheet").hidden=true;$("mv-sheet").hidden=false;
   }
@@ -2037,27 +2126,27 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   const NI={move:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',ask:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.4-1 .9-1 1.6M12 16.6v.01"/>',
     bill:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',warn:'<path d="M12 4l9 15.5H3z"/><path d="M12 10v4M12 16.8v.01"/>',
     plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>'};
+  // Every line reads the same way: what it is, one short line about it, and the amount on the right (his ask, Dec 23).
   function notes(w){
-    const out=[], add=(icon,c,title,sub,go)=>out.push({icon,c,title,sub,go}), exact=n=>Math.abs(n%1)<0.005?money(n):cents(n), s=n=>n===1?"":"s";
-    const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w))add("warn","var(--bad)",coverTitle(cv),[coverText(cv),coverWait(w)].filter(Boolean).join(" "),()=>(cv.from||[]).length?showMoves(w,true):goTo("bills"));
-    const mv=openMoves(w).filter(m=>m.kind!=="cover");
-    if(mv.length)add("move","var(--warn)",`${mv.length} transfer${s(mv.length)} to make`,mv.map(m=>`${exact(m.amount)} from ${fullAcct(m.from)} to ${fullAcct(m.to)}, for ${m.what.split(",")[0].toLowerCase().replace(" and yearly"," & yearly")}`).join(" · "),()=>showMoves(w,true));
+    const out=[], add=(icon,c,title,amt,sub,go)=>out.push({icon,c,title,amt,sub,go});
+    const cv=w.cover;if(cv&&cv.short>=1&&!coverSent(w)){const F=cv.from||[];
+      add("warn","var(--bad)",F.length?"Move to Chase Checking":"Checking is short",money(F.length?F.reduce((n,f)=>n+f.amount,0):cv.short),[F.length?`From ${F.map(f=>f.name).join(" and ")}, for your cards and bills.`:"For your cards and bills.",coverWait(w)].filter(Boolean).join(" "),()=>F.length?showMoves(w,true):goTo("bills"))}
+    openMoves(w).filter(m=>m.kind!=="cover").forEach(m=>add("move","var(--warn)",`Move to ${fullAcct(m.to)}`,whole(m.amount),`From ${fullAcct(m.from)}. ${m.what}`,()=>showMoves(w,true)));
     const done=store("wallet.answered")||{}, qs=(w.questions||[]).filter(q=>!done[q.id]);
-    if(qs.length)add("ask","var(--tent)",`${qs.length} charge${s(qs.length)} to check`,`Was ${qs[0].merchant} $${qs[0].amount.toFixed(2)} split?`,()=>{snoozed=false;manual=false;ask(w)});
+    if(qs.length)add("ask","var(--tent)",qs[0].merchant,cents(qs[0].amount),"Was this split?"+(qs.length>1?` ${qs.length-1} more to check after it`:""),()=>{snoozed=false;manual=false;ask(w)});
     const E0=(w.ended||[])[0];
-    if(w.freed&&E0)add("plus","var(--accent)",`${money(w.freed)} freed up`,`Was ${E0.name}. Choose where it goes`,()=>routeSheet(w,E0));
-    overOpen(w).forEach(n=>add("warn","var(--bad)",`${n.name} is ${money(n.over)} over`,"It comes out of your wallet",()=>needsPop(w,true)));
+    if(w.freed&&E0)add("plus","var(--accent)","Money freed up",money(w.freed),`It was ${E0.name}. Choose where it goes`,()=>routeSheet(w,E0));
+    overOpen(w).forEach(n=>add("warn","var(--bad)",`${n.name} went over`,money(n.over),"It comes out of your wallet",()=>needsPop(w,true)));
     const lo=w.needs_leftover;
-    if(lo&&!store("wallet.cashin."+lo.month))add("plus","var(--accent)",`${money(lo.amount)} left from groceries & gas`,`${lo.label}. Add it to your wallet?`,()=>needsPop(w,true));
-    if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start)add("warn","var(--warn)",`Last paycheck went ${money(-w.rolled_over)} over`,"It comes out of this one",()=>overspendPop(w,true));
+    if(lo&&!store("wallet.cashin."+lo.month))add("plus","var(--accent)","Left from groceries & gas",money(lo.amount),`${lo.label}. Add it to your wallet?`,()=>needsPop(w,true));
+    if(w.overspend&&w.rolled_over<0&&store("wallet.overspendSeen")!==w.period_start)add("warn","var(--warn)","Last paycheck went over",money(-w.rolled_over),"It comes out of this one",()=>overspendPop(w,true));
     const now=Date.now(), B=w.bills||{};
     [...((B.now&&B.now.items)||[]),...((B.next&&B.next.items)||[])].filter(b=>!b.paid&&!billMark(b)&&!b.move&&+day(b.due)<=now+3*864e5&&+day(b.due)>=now-2*864e5)
-      .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),`Due ${fmt(b.due)} · ${cents(b.amount)}`+(b.card?" · on a card":"")+(b.est?" · estimate":""),()=>goTo("bills",()=>flashRow("bills",b.what))));
-    returnsNow(w).forEach(r=>{if(r.late)add("warn","var(--bad)",`Refund late: ${r.what}`,`${cents(r.amount)} · sent ${fmt(r.sent)}`,()=>goTo("returns",()=>returnSheet(r)));
-      else if(r.state==="send"&&r.by&&daysTo(r.by,w)<=7)add("move","var(--warn)",`Return ${r.what}`,`By ${longDay(r.by)} · ${leftTag(daysTo(r.by,w))} · ${cents(r.amount)}`,()=>goTo("returns",()=>returnSheet(r)))});
-    ((w.owed&&w.owed.items)||[]).filter(o=>!o.card&&(o.left==null?o.amount:o.left)>=0.5)
-      .forEach(o=>add("plus","var(--accent)",o.who?`${o.who} owes you ${cents(o.left==null?o.amount:o.left)}`:`${cents(o.left==null?o.amount:o.left)} owed to you`,`${o.what} · send a request if you haven't`,o.bill?()=>goTo("bills"):showOwed));
-    (w.banks||[]).filter(b=>!b.ok&&b.login!==false).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"Open the Finance App on your computer. Tap to see its accounts",()=>goTo("accounts")));
+      .forEach(b=>add("bill","var(--tent)",b.what.replace(" autopay",""),cents(b.amount),`Upcoming expense, ${fmt(b.due)}`+(b.est?". This is an estimate":""),()=>goTo("bills",()=>flashRow("bills",b.what))));
+    returnsNow(w).forEach(r=>{if(r.late)add("warn","var(--bad)",r.what,cents(r.amount),`Refund is late. You sent it back ${fmt(r.sent)}`,()=>goTo("returns",()=>returnSheet(r)));
+      else if(r.state==="send"&&r.by&&daysTo(r.by,w)<=7)add("move","var(--warn)",`Return ${r.what}`,cents(r.amount),`By ${longDay(r.by)}. ${leftTag(daysTo(r.by,w))}`,()=>goTo("returns",()=>returnSheet(r)))});
+    payGroups(paymentsNow(w).open).filter(g=>g.total>=0.5).forEach(g=>add(g.dir==="in"?"plus":"warn",g.dir==="in"?"var(--accent)":"var(--warn)",owesText(g),cents(g.total),`${g.items.map(x=>x.what).join(", ")}. Tap to ${g.dir==="in"?"request it":"send it"} with Zelle`,()=>openZelle(g.total,g.who)));
+    (w.banks||[]).filter(b=>!b.ok&&b.login!==false).forEach(b=>add("bank","var(--bad)",`${b.name} needs reconnecting`,"","Open the Finance App on your computer. Tap to see its accounts",()=>goTo("accounts")));
     return out}
   // Taking him to the thing a notification is about (from the bell, or a Tracker phone alert):
   // open the screen, then point at the row.
@@ -2066,9 +2155,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     const r=[...V.querySelectorAll(".row")].find(x=>{const n=x.querySelector(".nm,.m");return n&&n.textContent.trim()===text})||[...V.querySelectorAll(".row")].find(x=>x.textContent.includes(text));
     if(!r)return;const f=r.closest(".fold.shut");if(f){const h=f.querySelector(".foldhead");h&&h.click()}
     setTimeout(()=>{r.scrollIntoView({block:"center",behavior:calm?"auto":"smooth"});r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash")},f?280:0)}
-  function showOwed(){goTo("spent",()=>{const it=document.querySelector('[data-view="spent"] [data-key="owed"]');if(!it)return;
-    it.scrollIntoView({block:"center"});const r=it.getBoundingClientRect();
-    it.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))})}
+  const showOwed=()=>goTo("payments");
   let pendingGo=null, storyEl=null;
   window.walletGo=t=>{if(!last){pendingGo=t;return}
     if(storyEl){storyEl._missed=false;storyEl._close()}
@@ -2077,7 +2164,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     else if(t==="moves")showMoves(last,true);
     else if(t==="bell")$("bell").click();
     else if(t==="owed")showOwed();
-    else if(/^(charges|bills|spent|accounts|needs|calendar|fund|business|details|returns)$/.test(t))goTo(t);
+    else if(/^(charges|bills|spent|accounts|needs|calendar|fund|business|details|returns|payments)$/.test(t))goTo(t);
     else if(viewOf())location.hash=""};
   // A phone alert he tapped in the Tracker app leaves where to go with the app.
   function takeGo(){let t=pendingGo;pendingGo=null;try{if(!t&&window.App&&App.takeGo)t=App.takeGo()}catch(e){}if(t)setTimeout(()=>walletGo(t),0)}
@@ -2089,7 +2176,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     $("nt-q").textContent=k?`${k} thing${k===1?"":"s"} waiting on you`:"You're all caught up";
     noteList.forEach(x=>{const b=el("button","nt"), ic=el("span","ic"), t=el("span");ic.style.setProperty("--c",x.c);
       ic.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NI[x.icon]}</svg>`;
-      t.append(el("b",null,x.title),el("small",null,x.sub));b.append(ic,t);
+      t.append(el("b",null,x.title),el("small",null,x.sub));b.append(ic,t);if(x.amt){b.classList.add("has");b.append(el("span","amt",x.amt))}
       if(x.go)b.onclick=()=>{$("nt-sheet").hidden=true;x.go()};else b.disabled=true;L.append(b)});
     // In the Tracker app: instant spending alerts, on or off. A setting, so it isn't counted.
     if(window.App&&App.openAlerts){const on=App.alerts()==="on", b=el("button","nt"), ic=el("span","ic"), t=el("span");ic.style.setProperty("--c",on?"var(--accent)":"var(--muted)");
@@ -2248,7 +2335,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   // Each section is its own screen; the phone's back button returns home.
   // The home screen is the big number and a menu; each item is its own screen, and the
   // phone's back button (or "‹ Money") returns home.
-  const viewOf=()=>{const v=location.hash.replace(/^#/,"");return /^(needs|fund|business|accounts|details|bills|charges|spent|calendar|returns)$/.test(v)?v:""};
+  const viewOf=()=>{const v=location.hash.replace(/^#/,"");return /^(needs|fund|business|accounts|details|bills|charges|spent|calendar|returns|payments)$/.test(v)?v:""};
   let shown=null;
   const stack=[""], pos={};
   const isBack=v=>!v||(stack.length>1&&stack[stack.length-2]===v);
