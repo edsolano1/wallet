@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / "private"
-FILES = ["app/wallet.py", "WALLET-RULES.md"]
+FILES = ["app/wallet.py", "app/brands.json", "WALLET-RULES.md"]
 
 
 def _key() -> bytes:

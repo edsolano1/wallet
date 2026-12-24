@@ -28,6 +28,10 @@ HOME = ZoneInfo("America/Phoenix")
 ROOT = config.PROJECT_ROOT
 SEALED_DB = ROOT / "finance.db.enc"
 OUT = ROOT / "docs" / "wallet.enc"
+# Store logos the bank doesn't have (his ask, Dec 24). The names say where he shops, so the plain file is
+# private like wallet.py, and the page gets the pictures sealed.
+BRANDS = ROOT / "app" / "brands.json"
+LOGOS = ROOT / "docs" / "logos.enc"
 # Money people owe him, sealed with DB_KEY so names and amounts stay out of the public repo.
 # Edit owed.json (kept on this computer only), then `python -m app.cloud owe` to reseal it.
 OWED_PLAIN = ROOT / "owed.json"
@@ -146,10 +150,11 @@ def _owed(conn, log: list | None = None) -> tuple[dict | None, dict, dict, dict]
         return None, paid_for, back, linked
 
     items = []
-    def keep(a, left):
+    def keep(a, left, rows=()):
         if left >= OWED_SLACK:
             items.append({"who": a.get("who") or "", "what": a["what"], "amount": a["amount"],
                           "left": round(left, 2), "since": a["since"], "note": a.get("note", ""),
+                          **({"pids": [r["pid"] for r in rows]} if rows else {}),
                           **({"bill": True} if a.get("bill") else {})})
 
     # A card credit he is expecting (rewards redeemed as a statement credit) clears
@@ -165,11 +170,11 @@ def _owed(conn, log: list | None = None) -> tuple[dict | None, dict, dict, dict]
     people = sorted((a for a in asks if not a.get("card")), key=lambda a: (not a.get("who"), a["since"], bool(a.get("bill"))))
     if people:
         pool = [dict(r) for r in conn.execute(
-            "SELECT plaid_transaction_id AS pid, LOWER(name) AS name, date, amount AS left FROM transactions"
+            "SELECT plaid_transaction_id AS pid, LOWER(name) AS name, date, COALESCE(authorized_date, date) AS day, amount AS left FROM transactions"
             " WHERE amount > 0 AND date >= ? AND LOWER(name) LIKE '%zelle%' ORDER BY date",
             (min(a["since"] for a in people),))]
         for a in people:  # named requests first, then the open splits
-            need = a["amount"]
+            need, took = a["amount"], []
             entry = {"id": a["id"], "dir": "in", "who": a.get("who") or "", "what": a["what"], "amount": round(a["amount"], 2),
                      "since": a["since"], "note": "" if a.get("split") else a.get("note", ""), "paid": None, "how": "",
                      **{k: True for k in ("bill", "added", "split") if a.get(k)}}
@@ -188,12 +193,13 @@ def _owed(conn, log: list | None = None) -> tuple[dict | None, dict, dict, dict]
                 take = min(need, z["left"])
                 z["left"] -= take
                 need -= take
+                took.append((z["pid"], take))
                 sender = re.search(r"payment from ([a-z]+)", z["name"])
-                entry.update(paid=max(entry["paid"] or "", z["date"]), how="zelle", who=entry["who"] or (sender.group(1).title() if sender else ""))
+                entry.update(paid=max(entry["paid"] or "", z["day"]), how="zelle", who=entry["who"] or (sender.group(1).title() if sender else ""))
                 paid_for.setdefault(z["pid"], []).append(a["what"])
                 if rows:
                     linked[z["pid"]] = linked.get(z["pid"], 0.0) + take
-            keep(a, need)
+            keep(a, need, rows)
             entry["left"] = round(need, 2) if need >= OWED_SLACK else 0.0
             due = need if need >= OWED_SLACK else 0.0
             whole = sum(r["amt"] for r in rows)
@@ -202,6 +208,7 @@ def _owed(conn, log: list | None = None) -> tuple[dict | None, dict, dict, dict]
                 b = back.setdefault(r["pid"], {"paid": 0.0, "due": 0.0})
                 b["paid"] += (a["amount"] - due) * part
                 b["due"] += due * part
+                b.setdefault("by", []).extend([p, round(x * part, 2)] for p, x in took)  # which Zelles, for the day each landed
                 if due:
                     b["who"] = a.get("who") or ""
     # "total" is what would go back into spending money. "all" adds money coming back for a bill, which only helps checking.
@@ -403,6 +410,8 @@ def _mark(conn, a: dict) -> bool:
     elif kind == "payment_remove":
         conn.execute("DELETE FROM payments_added WHERE id = ?", (key,))
         conn.execute("DELETE FROM payment_marks WHERE id = ?", (key,))
+    elif kind == "needs_undo":  # he took back what to do with the leftover groceries & gas money
+        conn.execute("DELETE FROM needs_cashins WHERE month = ?", (key,))
     elif kind == "return_add":
         t = conn.execute("SELECT COALESCE(t.merchant_name, t.name) AS what, -t.amount AS amount, COALESCE(t.authorized_date, t.date) AS day,"
                          " a.mask, t.logo_url FROM transactions t JOIN accounts a ON a.id = t.account_id"
@@ -520,9 +529,14 @@ def bank_slug(name) -> str:
     return next((k for k in ("chase", "ally", "barclays", "fidelity", "empower") if k in n), "")
 
 
-def snapshot(conn, today: date) -> dict:
+# What the Story needs from a finished paycheck (a full copy would double the download).
+RECAP_SKIPS = ("history", "calendar", "business", "budget", "paychecks", "accounts", "moves", "banks", "payments", "questions", "to_move", "recap")
+
+
+def snapshot(conn, today: date, recap: bool = True) -> dict:
     s = wallet.summary(conn, today)
     start = date.fromisoformat(s["period_start"])
+    s["rolled_over"], s["fund_over"] = wallet.carried(conn, s)
     three = today - timedelta(days=2)
     rows = wallet._rows(conn, min(start, three), today + timedelta(days=1))
     counted = [r for r in rows if wallet._is_spending(r)]
@@ -534,6 +548,15 @@ def snapshot(conn, today: date) -> dict:
     counted.sort(key=lambda r: (r["date"], r.get("seen") or ""), reverse=True)
     asked_log: list[dict] = []
     owing, paid_for, back, linked = _owed(conn, asked_log)
+    # A refund that landed the same paycheck as its charge goes on that charge, like a payback does.
+    rets, orders, bought = wallet.returns(conn, today), wallet.orders(conn), {r["pid"]: r for r in counted}
+    for x in rets:
+        c, z = bought.get(x.get("under")), bought.get(x.get("pid"))
+        if c and z and x["bought"] == c["date"] and min(c["date"], z["date"]) >= start.isoformat():
+            b = back.setdefault(c["pid"], {"paid": 0.0, "due": 0.0})
+            b["paid"] += float(z["amount"])
+            b.setdefault("by", []).append([z["pid"], round(float(z["amount"]), 2)])
+            linked[z["pid"]] = linked.get(z["pid"], 0.0) + float(z["amount"])
 
     def label(r):
         """A Zelle back says who sent it and what for, not the bank's raw line."""
@@ -566,6 +589,7 @@ def snapshot(conn, today: date) -> dict:
         "back_due": round(back.get(r["pid"], {}).get("due", 0.0), 2),
         "linked": round(linked.get(r["pid"], 0.0), 2),  # on a Zelle back: the part shown on its charge
         "back_who": back.get(r["pid"], {}).get("who"),  # who still owes on it, for the story
+        "back_by": back.get(r["pid"], {}).get("by"),  # the Zelles that paid it back, and how much of each
         "logo": r.get("logo") or None,  # the merchant's logo from Plaid, for the story
         "icon": r.get("cat_icon") or None,  # Plaid's category icon when there's no logo
         "raw": r.get("raw_name"),  # the bank's own line, for the story's details
@@ -574,6 +598,7 @@ def snapshot(conn, today: date) -> dict:
         "ans": said.get(r["pid"]),  # how he answered "was it split?", so he can take it back
         "part": r.get("split_note"),  # set when only part of the charge is spending money
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
+        **({"items": [{"what": a, "amount": b} for a, b in orders[r["pid"]]["items"]]} if r["pid"] in orders else {}),  # what was in the order
         }
 
     charges = [entry(r) for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
@@ -623,17 +648,18 @@ def snapshot(conn, today: date) -> dict:
                       "trips": [{"what": w, "gas": g} for w, g in trips]})
     still_needed = 0.0 if env else sum(n["left"] for n in needs)  # the envelope already holds it
 
-    used_fund = sum(a for _, a in wallet.FUND_SPENT)
+    fund_buys = wallet.fund_spent(conn)
+    used_fund = sum(a for _, a in fund_buys)
     held = sum(a for _, a in wallet.FUND_HELD)
     credit = sum(a for _, a in wallet.FUND_CREDIT_TO_CONFIRM)
     back = sum(a for _, a in wallet.FUND_CREDITS)
     saved = wallet.FUND_SAVED + sum(x for d, x in wallet.FUND_REFILLS if d <= today)  # a refill counts from its payday
-    left = wallet.fund_left(today)
+    left = wallet.fund_left(today, conn)
     fund = {"name": "Black Friday Fund", "saved": saved, "planned": saved,
             "spent": round(used_fund, 2), "held": round(held, 2), "credit": round(credit, 2),
             "added": wallet.fund_added(today),
             "left": round(left, 2), "left_planned": round(left, 2), "closes": wallet.FUND_CLOSE.isoformat(),
-            "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_info(w)} for w, a in wallet.FUND_SPENT]
+            "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_info(w)} for w, a in fund_buys]
                      + [{"what": w, "amount": a, "kind": "held", **wallet.fund_info(w)} for w, a in wallet.FUND_HELD]
                      + [{"what": w, "amount": a, "kind": "back"} for w, a in wallet.FUND_CREDITS]
                      + [{"what": w, "amount": a, "kind": "credit"} for w, a in wallet.FUND_CREDIT_TO_CONFIRM]
@@ -660,6 +686,12 @@ def snapshot(conn, today: date) -> dict:
     return {
         **s,
         "today": today.isoformat(),
+        # Spending money on payday if nothing else is bought before it: the open dot at the end of the day line.
+        "next_start": wallet.summary(conn, date.fromisoformat(s["next_payday"]))["allowance"],
+        "fund_change": wallet.fund_change(conn, start),
+        # The finished paycheck's story, for its first three days after (all three reviewers, Dec 24).
+        "recap": {k: v for k, v in snapshot(conn, start - timedelta(days=1), False).items() if k not in RECAP_SKIPS} | {"ended": [], "done": True}
+        if recap and (today - start).days < 3 else None,
         "spent_today": cost([r for r in counted if r["date"] == today.isoformat()]),
         "spent_3d": cost([r for r in counted if r["date"] >= three.isoformat()]),
         "charges": charges,
@@ -692,7 +724,7 @@ def snapshot(conn, today: date) -> dict:
                       " ORDER BY t.date DESC LIMIT 8", ((today - timedelta(days=21)).isoformat(),))],
         "free": round(s["left"] - still_needed, 2),
         "fund": fund,
-        "returns": wallet.returns(conn, today),
+        "returns": rets,
         "business": wallet.business(),
         "needs_leftover": wallet.needs_leftover(conn, today),
         "ended": wallet.ended_open(conn),
@@ -723,6 +755,35 @@ def snapshot(conn, today: date) -> dict:
     }
 
 
+def add_logos(data: dict) -> bytes:
+    """Give every purchase its store's logo: the bank's, else the same store's from another charge, else
+    ours as "brand:name". Returns the pictures; data["logos"] is their version."""
+    have = json.loads(BRANDS.read_text(encoding="utf-8")) if BRANDS.exists() else {}
+
+    def ours(name, raw=""):
+        name = (name or "").lower()
+        text = name + " " + (raw or "").lower()
+        return next((k for k, b in have.items() for n in b["names"] if (name == n[1:] if n[0] == "=" else n in text)), None)
+
+    rows = [t for w in (data, data.get("recap") or {}) for part in ("charges", "history") for t in w.get(part) or []]
+    same = {}
+    for t in rows:
+        if t.get("logo"):
+            same.setdefault(t["merchant"].lower(), t["logo"])
+    for t in rows:
+        k = ours(t["merchant"], t.get("raw"))
+        if k and have[k].get("first"):  # the bank only knows the delivery app
+            t["logo"] = "brand:" + k
+        elif not t.get("logo") and (pic := same.get(t["merchant"].lower()) or (k and "brand:" + k)):
+            t["logo"] = pic
+    for e in data.get("calendar") or []:
+        if e["kind"] == "bill" and (k := ours(e["what"])):
+            e["logo"] = "brand:" + k
+    pics = json.dumps({k: b["pic"] for k, b in have.items()}, sort_keys=True).encode()
+    data["logos"] = hashlib.sha256(pics).hexdigest()[:12] if have else None
+    return pics
+
+
 def run() -> None:
     from . import sync, transfers
 
@@ -735,6 +796,7 @@ def run() -> None:
     with db.connect() as conn:
         data = snapshot(conn, datetime.now(HOME).date())
     data["errors"] = out["errors"]
+    LOGOS.write_text(base64.b64encode(seal(add_logos(data), _key("WALLET_KEY"))).decode())
     # The page's own version. An app left open keeps running the page it started with, so when this
     # doesn't match the one it has, it reloads itself (Dec 23: an old page showed new numbers wrong).
     page = ROOT / "docs" / "index.html"

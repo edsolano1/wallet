@@ -22,6 +22,7 @@ notes_seen.json
 
 # His money details: only the encrypted copies in private/ are committed (python -m app.vault seal).
 app/wallet.py
+app/brands.json
 WALLET-RULES.md
 !private/*.enc
 
