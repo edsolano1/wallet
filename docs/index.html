@@ -341,8 +341,28 @@ h2{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color
 .cvsec>button[aria-expanded=true] svg{transform:rotate(180deg)}
 .cvbox .out b{color:var(--bad)}.cvbox .in b{color:var(--accent)}
 .cvrow.tot{border-top:1px solid var(--line);min-height:56px}.cvrow.tot b{font:800 24px/1 var(--display)}
-.cvwhy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 6px;border-top:1px solid var(--line);font:600 13px var(--body);color:var(--muted)}
-.cvwhy em{font-style:normal;font-weight:700;font-size:14px;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);padding:5px 11px;border-radius:99px}
+.cvgo{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:var(--accent-soft);color:var(--accent);font:700 15px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cvgo svg{width:18px;height:18px}.cvgo:active,.cvtap:active{background:color-mix(in srgb,var(--fg) 6%,var(--surface))}
+/* The windows behind Why: each one slides in over the last, in the same pop-up. */
+.mvhead{display:flex;align-items:center;gap:12px}.mvhead .q{flex:1;min-width:0}
+.mvhead button{flex:none;width:44px;height:44px;margin:-6px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer}.mvhead button[hidden]{display:none}
+.mvhead button svg{width:20px;height:20px}
+.mvsum{margin:6px 0 2px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}.mvsum b{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.mvsum em{font-style:normal;font-weight:700;font-size:14px;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);padding:6px 12px;border-radius:99px}
+.mvsum .in{color:var(--accent)}.mvsum .out{color:var(--bad)}
+.cvtap{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.cvbox .cvrow+.cvrow,.cvbox .cvrow+.cvsec,.cvbox .cvsec+.cvsec,.cvbox .cvsec+.cvrow{border-top:1px solid var(--line)}
+.cvrow svg.go{width:18px;height:18px;color:var(--muted)}.cvlist .cvrow,.cvlist .cvsec>button{min-height:54px}
+.cvkids{padding:0 0 8px}.cvkids[hidden]{display:none}
+.cvleaf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 11px;width:100%;min-height:46px;padding:5px 42px 5px 14px;color:var(--fg);font:500 14.5px/1.3 var(--body);text-align:left}
+.cvleaf .t{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis}.cvleaf .t small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.cvleaf.np .t{grid-column:1/3}.cvleaf b{grid-column:3;font-weight:600;font-variant-numeric:tabular-nums}
+.cvleaf .cp{width:32px;height:32px;border-radius:9px;overflow:hidden;display:grid;place-items:center;color:#fff;background:#fff;border:1px solid var(--line)}.cvleaf .cp img{width:100%;height:100%;object-fit:cover;display:block}.cvleaf .cp svg{width:17px;height:17px}
+.cvbox .cvleaf b.in{color:var(--accent)}.cvbox .cvleaf b.out{color:var(--bad)}
+.cvrow1{min-height:56px;font-weight:600;font-size:15px}.cvrow1 b{font-weight:700}.cvlist>*+*{border-top:1px solid var(--line)}
+.mvfwd{animation:mvfwd .28s cubic-bezier(.2,.8,.3,1)}.mvback{animation:mvback .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes mvfwd{from{transform:translateX(36px);opacity:0}}@keyframes mvback{from{transform:translateX(-36px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mvfwd,.mvback{animation:none}}
+#mv-sheet .card{overflow-x:hidden}#ch-sheet{z-index:21}
 .cvsec dl{margin:0;padding:0 42px 12px 14px}.cvsec dl[hidden]{display:none}
 .cvsec dl div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
 .cvsec dl div.p{padding:2px 0 2px 14px;font-size:13px;color:var(--muted)}.cvsec dl dd{margin:0}
@@ -954,7 +974,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   <div class="btns"><button class="main" id="ra-yes">Add to Returns</button><button id="ra-cancel">Cancel</button></div>
 </section></div>
 <div class="sheet" id="mv-sheet" hidden><section class="card">
-  <div class="q" id="mv-q"></div>
+  <div class="mvhead"><button type="button" id="mv-back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="q" id="mv-q" tabindex="-1" style="outline:0"></div></div>
   <div class="mvlist" id="mv-list"></div>
   <div class="btns"><button id="mv-later">Later</button></div>
 </section></div>
@@ -1183,7 +1203,9 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   // Every transfer notice says where the money comes from, whose money it is and what it pays for (his ask, Dec 23).
   const coverTitle=c=>(c.from||[]).length?`Move ${money(c.from.reduce((a,f)=>a+f.amount,0))} to Chase checking`:`Checking is ${money(-c.short)}`;
   // Why, in a few words: how far over budget, and who still owes him.
-  const coverWhy=c=>{const y=c.why||{rows:[]};return [y.over>=0.5?`Over budget ${money(-y.over)}`:"",...y.rows.filter(r=>r.who).map(r=>`${r.who} owes you ${money(-r.a)}`)].filter(Boolean).join(" · ")};
+  // The two biggest reasons; the rest are behind Why.
+  const coverWhy=c=>{const y=c.why||{rows:[]};return [[y.over,`Over budget ${money(-y.over)}`],...y.rows.filter(r=>r.who).map(r=>[-r.a,`${r.who} owes you ${money(-r.a)}`]),...y.rows.filter(r=>r.facts).map(r=>[-r.a,`${r.t} ${money(r.a)}`])]
+    .filter(x=>x[0]>=0.5).sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1]).join(" · ")};
   const coverText=c=>[(c.from||[]).length?`From ${c.from.map(f=>(c.from.length>1?money(f.amount)+" ":"")+f.name).join(" and ")}`:"",c.deposit>=1?`Deposit ${money(c.deposit)}`:"",coverWhy(c)].filter(Boolean).join(" · ");
   function drawCover(w){
     const c=w.cover, b=$("cover");b.hidden=!c;if(!c)return;b.innerHTML="";
@@ -2074,14 +2096,40 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
   const signed=n=>(n<0?"−":"+")+cents(Math.abs(n));
   // A transfer's own list ("why" from the wallet) as lines.
   const whyLines=m=>[].concat(m.why||[]).filter(x=>x&&x.t&&!x.total).flatMap(x=>[[x.t,x.a||""],...(x.parts||[]).map(p=>[p.t,p.a||"","p"])]);
-  // Why checking is short, as math only (his picks, Dec 23). Plus and green is money he has, minus and red is money gone.
+  // Checking before payday, as math only (his picks, Dec 23). Green is money he has, minus and red is money gone.
+  const NEXT='<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', tone=n=>n<0?"out":"in";
   function shortMath(c,pays){
     const B=el("div","cvbox"), total=pays.reduce((n,p)=>n+p.a,0);
-    B.append(mathRow("In checking",signed(total-c.short),"in"),foldLine("cover|pays","Cards and bills",signed(-total),pays.flatMap(p=>(p.parts||[]).map(x=>[x.t,signed(-x.a)])),"out"),mathRow("Short",signed(-c.short),"tot out"));
-    const y=c.why;if(y&&y.rows.length){
-      const h=el("div","cvwhy");h.append(el("span",null,"Why"));if(y.over>=0.5)h.append(el("em",null,`Over budget ${money(-y.over)}`));B.append(h);
-      y.rows.forEach(r=>{const k=r.a<0?"out":"in";B.append(r.parts&&r.parts.length?foldLine("cover|"+r.t,r.t,signed(r.a),r.parts.map(p=>[p.t,signed(p.a),p.sub?"p":null]),k):mathRow(r.t,signed(r.a),k))})}
+    B.append(mathRow("In checking",cents(total-c.short),"in"),foldLine("cover|pays","Cards and bills",signed(-total),pays.flatMap(p=>(p.parts||[]).map(x=>[x.t,signed(-x.a)])),"out"),mathRow("Leftover",signed(-c.short),"tot out"));
+    if(c.why&&c.why.rows.length&&c.why.rows[0].kids){const b=el("button","cvgo","Why");b.type="button";b.insertAdjacentHTML("beforeend",NEXT);b.onclick=()=>mvGo("why");B.append(b)}
     return B}
+  // Why opens in the same pop-up: the reasons, then what's inside the one he taps, down to the charges.
+  let mvAt=[], mvTop=[];
+  const chargeOf=id=>id&&last?[...(last.charges||[]),...(last.history||[])].find(t=>t.id===id):null;
+  function whyList(c){
+    const B=el("div","cvbox cvlist"), y=c.why, S=el("div","mvsum");S.append(el("b","out",signed(-c.short)));if(y.over>=0.5)S.append(el("em",null,`Over budget ${money(-y.over)}`));
+    y.rows.forEach(r=>{const b=el("button","cvrow cvtap "+tone(r.a));b.type="button";b.append(el("span",null,r.t),el("b",null,signed(r.a)));b.insertAdjacentHTML("beforeend",NEXT);b.onclick=()=>mvGo(r.t);B.append(b)});
+    return [S,B]}
+  function whyLeaf(k){
+    const t=chargeOf(k.id), r=el(t?"button":"div","cvleaf"+(t?" cvtap":" np")), n=el("span","t",k.t), d=[k.sub,k.d?fmt(k.d):""].filter(Boolean).join(" · ");
+    if(t){r.type="button";r.append(chargePic(t));r.onclick=()=>chargeSheet(t)}
+    if(d)n.append(el("small",null,d));r.append(n,el("b",tone(k.a),signed(k.a)));return r}
+  function whyIn(r){
+    const B=el("div","cvbox cvlist"), S=el("div","mvsum");S.append(el("b",tone(r.a),signed(r.a)));
+    (r.kids||[]).forEach(k=>{
+      if(k.kids&&k.kids.length>1){const id="why|"+r.t+"|"+k.t, G=el("div","cvsec "+tone(k.a)), b=el("button"), D=el("div","cvkids");b.type="button";
+        const on=()=>cvOpen[id]==null?k.kids.length<=5&&r.kids.length<=4:cvOpen[id], set=()=>{b.setAttribute("aria-expanded",String(on()));D.hidden=!on()};
+        b.append(el("span",null,k.t),el("b",null,signed(k.a)));b.insertAdjacentHTML("beforeend",CHEV);b.onclick=()=>{cvOpen[id]=!on();set()};
+        k.kids.forEach(x=>D.append(whyLeaf(x)));set();G.append(b,D);B.append(G)}
+      else if(k.kids&&k.kids.length||k.d||k.sub||k.id){const x=k.kids&&k.kids[0]||k, L=whyLeaf({...x,t:k.t,sub:x.t!==k.t?x.t:x.sub});L.classList.add("cvrow1");B.append(L)}
+      else B.append(mathRow(k.t,signed(k.a),tone(k.a)))});
+    (r.facts||[]).forEach(([t,v])=>B.append(mathRow(t,/^\d{4}-/.test(v)?fmt(v):v)));
+    return [S,B]}
+  function mvGo(to){const C=$("mv-sheet").querySelector(".card"), h=C.offsetHeight, back=to==null;
+    if(back)mvAt.pop();else{mvTop[mvAt.length]=C.scrollTop;mvAt.push(to)}
+    C.getAnimations().forEach(a=>a.cancel());showMoves(last,true);C.scrollTop=back?mvTop[mvAt.length]||0:0;
+    const L=$("mv-list");L.classList.remove("mvfwd","mvback");void L.offsetWidth;L.classList.add(back?"mvback":"mvfwd");$("mv-q").focus({preventScroll:true});
+    if(!calm)C.animate([{height:h+"px"},{height:C.offsetHeight+"px"}],{duration:280,easing:"cubic-bezier(.2,.8,.3,1)"})}
   function moveCard(w,m,alone){
     const C=el("div","cv"), done=!!(store("wallet.moved")||{})[m.id], cover=m.kind==="cover", bank=BANKS[m.bank]?BANKS[m.bank].n:"the bank";
     if(!alone||!cover){const h=el("div","cvh");h.append(el("span",null,cover?`From ${fullAcct(m.from)}`:m.what));if(!alone)h.append(el("b",null,whole(m.amount)));C.append(h)}
@@ -2101,14 +2149,18 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     if(!open.length&&!manual){$("mv-sheet").hidden=true;return}
     const covers=left.filter(m=>m.kind==="cover"), rest=left.filter(m=>m.kind!=="cover"), one=open.length===1?open[0]:null, sum=open.reduce((n,m)=>n+m.amount,0), L=$("mv-list");
     $("mv-q").textContent=one?`Move ${whole(one.amount)} to ${fullAcct(one.to)}`:!open.length?"All moved":open.every(m=>m.to===open[0].to)?`Move ${whole(sum)} to ${fullAcct(open[0].to)}`:`${open.length} moves, ${whole(sum)}`;
-    L.innerHTML="";
+    L.innerHTML="";if($("mv-sheet").hidden){mvAt=[];L.classList.remove("mvfwd","mvback")}
+    const y=covers.length&&c&&c.short>=1&&c.why, r=mvAt[1]&&y&&y.rows.find(r=>r.t===mvAt[1]);if(!y)mvAt=[];else if(mvAt[1]&&!r)mvAt=["why"];
+    $("mv-back").hidden=!mvAt.length;$("sheet").hidden=true;$("mv-sheet").hidden=false;
+    if(mvAt.length){$("mv-q").textContent=r?r.t:"Why";L.append(...(r?whyIn(r):whyList(c)));$("mv-later").textContent="Back";return}
     if(covers.length&&c&&c.short>=1&&covers[0].pays)L.append(shortMath(c,covers[0].pays));
     [...covers,...rest].forEach(m=>L.append(moveCard(w,m,left.length===1)));
     $("mv-later").textContent=open.length?"Later":"Close";
-    $("sheet").hidden=true;$("mv-sheet").hidden=false;
   }
   const closeMoves=()=>{$("mv-sheet").hidden=true;mvSnoozed=true;if(last)ask(last)};
-  $("mv-later").onclick=closeMoves;
+  $("mv-later").onclick=()=>mvAt.length?mvGo(null):closeMoves();$("mv-back").onclick=()=>mvGo(null);
+  // From a charge opened there he can split it, note it or return it: those open where the pop-up was.
+  ["ch-tell","ch-undo","ch-ret"].forEach(i=>$(i).addEventListener("click",()=>{if(!$("mv-sheet").hidden){$("mv-sheet").hidden=true;mvSnoozed=true}}));
 
   // Notifications: everything that's waiting on him, in one list behind the bell.
   const NI={move:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',ask:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.4-1 .9-1 1.6M12 16.6v.01"/>',
@@ -2389,7 +2441,7 @@ html:has(.sheet:not([hidden])) .toast{bottom:auto;top:calc(16px + env(safe-area-
     return false};
   document.querySelectorAll(".sheet").forEach(n=>{n.setAttribute("role","dialog");n.setAttribute("aria-modal","true");
     let down=null;n.addEventListener("pointerdown",e=>{down=e.target});
-    n.addEventListener("click",e=>{if(e.target===n&&down===n)dismiss(n)});
+    n.addEventListener("click",e=>{if(e.target===n&&down===n)n.id==="mv-sheet"?closeMoves():dismiss(n)});
     const q=n.querySelector(".q,.eyebrow");if(q&&q.id)n.setAttribute("aria-labelledby",q.id)});
   addEventListener("keydown",e=>{if(e.key!=="Escape")return;const x=document.querySelector(".pop-x");if(x){x.click();return}
     const n=[...document.querySelectorAll(".sheet")].find(n=>!n.hidden);if(n)dismiss(n)});
