@@ -598,7 +598,9 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         "ans": said.get(r["pid"]),  # how he answered "was it split?", so he can take it back
         "part": r.get("split_note"),  # set when only part of the charge is spending money
         "note": notes_by_pid.get(r["pid"]),  # what he told Claude about it, so he can see it was saved
-        **({"items": [{"what": a, "amount": b} for a, b in orders[r["pid"]]["items"]]} if r["pid"] in orders else {}),  # what was in the order
+        # what the charge bought, with a small picture of each
+        **({"items": [{"what": a, "amount": b, "pic": "brand:" + pic, "short": short} for a, b, pic, short in orders[r["pid"]]["items"]],
+            **({"face": True} if orders[r["pid"]].get("face") else {})} if r["pid"] in orders else {}),
         }
 
     charges = [entry(r) for r in counted]  # the whole paycheck (and at least 3 days), for the where-it-went screen
@@ -659,9 +661,9 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
             "spent": round(used_fund, 2), "held": round(held, 2), "credit": round(credit, 2),
             "added": wallet.fund_added(today),
             "left": round(left, 2), "left_planned": round(left, 2), "closes": wallet.FUND_CLOSE.isoformat(),
-            "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_info(w)} for w, a in fund_buys]
+            "items": [{"what": w, "amount": a, "kind": "spent", **wallet.fund_look(w), **wallet.fund_info(w)} for w, a in fund_buys]
                      + [{"what": w, "amount": a, "kind": "held", **wallet.fund_info(w)} for w, a in wallet.FUND_HELD]
-                     + [{"what": w, "amount": a, "kind": "back"} for w, a in wallet.FUND_CREDITS]
+                     + [{"what": w, "amount": a, "kind": "back", **wallet.fund_look(w)} for w, a in wallet.FUND_CREDITS]
                      + [{"what": w, "amount": a, "kind": "credit"} for w, a in wallet.FUND_CREDIT_TO_CONFIRM]
                      + [{"what": w, "amount": a, "kind": "earlier", "note": n} for w, a, n in wallet.FUND_EARLIER],
             "watch": [{"what": w, "price": a, "note": n, "img": wallet.fund_info(w).get("img")} for w, a, n in wallet.FUND_WATCH],
@@ -678,9 +680,27 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         for part in ("now", "next"):
             for k in ("left", "left_if_owed"):
                 bills[part][k] = round(bills[part][k] + pay, 2)
+    # Pay can land a day or two early (Dec 24, before a holiday Friday). It's in the balance already, so the
+    # next cycle doesn't add it again, and payday's transfers can be made right away.
+    nxt = date.fromisoformat(s["next_payday"])
+    early = _paycheck(conn, nxt) if today < nxt else None
+    if early:
+        bills["next"].update(landed=early["date"], **{k: round(bills["next"][k] - bills["next"]["paycheck"], 2) for k in ("left", "left_if_owed")})
+        bills["next"]["paycheck"] = early["amount"]
+    # Charges since payday that never touched spending money, and what paid for each: the Story shows them all (Dec 24).
+    by_pid, aside = {r["pid"]: r for r in rows}, []
+    for h in history:
+        if h.get("x") and h["amount"] < 0 and start.isoformat() <= h["date"] and h["id"] in by_pid:
+            aside.append({**h, "by": wallet.paid_by(by_pid[h["id"]], fund_buys, bills["now"]["items"])})
+    for r in counted:  # the fund's part of a split charge
+        if r.get("fund_part") and r["date"] >= start.isoformat():
+            aside.append({"id": r["pid"], "merchant": label(r)[0], "date": r["date"], "amount": -r["fund_part"], "logo": r.get("logo") or None, "whole": r["split_of"],
+                          "by": {"src": "fund", "what": next((w for f, x, _, _, _, w in wallet.SPLITS if x == r["split_of"] and f in (r["what"] or "").lower()), "")}})
     to_move = wallet.money_moves(conn, today)
     cover = wallet.checking_cover(conn, today, bills, to_move)
     to_move += cover.pop("moves")
+    if early:
+        to_move += [m for m in wallet.money_moves(conn, nxt) if m["kind"] == "payday"]
     if cover["short"]:
         cover["why"] = wallet.short_why(conn, today, s, owing, bills, cover["short"], PRETTY)
     return {
@@ -696,6 +716,7 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         "spent_3d": cost([r for r in counted if r["date"] >= three.isoformat()]),
         "charges": charges,
         "history": history,
+        "aside": aside,
         # Answers this run has: the page can stop sending these.
         "got": [r[0] for r in conn.execute("SELECT rid FROM receipts WHERE at >= datetime('now', '-14 days')")],
         "cover": cover,
@@ -728,7 +749,8 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         "business": wallet.business(),
         "needs_leftover": wallet.needs_leftover(conn, today),
         "ended": wallet.ended_open(conn),
-        "calendar": wallet.money_calendar(conn, today),
+        "calendar": [{**e, "done": True, "amount": early["amount"]} if early and e["kind"] == "payday" and e["date"] == s["next_payday"] else e
+                     for e in wallet.money_calendar(conn, today)],
         "needs_from": wallet.NEEDS_FROM.isoformat(),
         "owed": owing,
         "payments": payments(conn, asked_log),
@@ -765,7 +787,8 @@ def add_logos(data: dict) -> bytes:
         text = name + " " + (raw or "").lower()
         return next((k for k, b in have.items() for n in b["names"] if (name == n[1:] if n[0] == "=" else n in text)), None)
 
-    rows = [t for w in (data, data.get("recap") or {}) for part in ("charges", "history") for t in w.get(part) or []]
+    looks = (data, data.get("recap") or {})
+    rows = [t for w in looks for part in ("charges", "history", "aside") for t in w.get(part) or []]
     same = {}
     for t in rows:
         if t.get("logo"):
@@ -776,8 +799,18 @@ def add_logos(data: dict) -> bytes:
             t["logo"] = "brand:" + k
         elif not t.get("logo") and (pic := same.get(t["merchant"].lower()) or (k and "brand:" + k)):
             t["logo"] = pic
-    for e in data.get("calendar") or []:
-        if e["kind"] == "bill" and (k := ours(e["what"])):
+    for t in (t for w in looks for t in w.get("aside") or []):  # a Zelle or Cash App that paid a bill shows the bill's own logo
+        if re.match(r"(?i)zelle|cash app|venmo", t["merchant"]) and t["by"]["what"]:
+            t["logo"] = "brand:" + k if (k := ours(t["by"]["what"])) else None
+            t["named"] = True
+    bills = [e for e in data.get("calendar") or [] if e["kind"] == "bill"]
+    for w in looks:
+        b = w.get("bills") or {}
+        bills += [i for part in ("now", "next") for i in (b.get(part) or {}).get("items") or [] if not i.get("move")] + ((w.get("even") or {}).get("lines") or [])
+        why = [p for part in ("now", "next") for i in (b.get(part) or {}).get("items") or [] for p in i.get("why") or [] if not p.get("total")]
+        bills += why + [q for p in why for q in p.get("parts") or []]
+    for e in bills:
+        if k := ours(e.get("what") or e.get("t")):
             e["logo"] = "brand:" + k
     pics = json.dumps({k: b["pic"] for k, b in have.items()}, sort_keys=True).encode()
     data["logos"] = hashlib.sha256(pics).hexdigest()[:12] if have else None
