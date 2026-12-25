@@ -1300,6 +1300,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     const landed=new Map(w.charges.slice(0,80).map(t=>[t.id,{id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}]));
     [...(w.aside||[]),...((w.recap||{}).aside||[]).filter(t=>gapDays(t.date,w.today)<5)].forEach(t=>{const o=landed.get(t.id)||{};landed.set(t.id,{id:t.id,m:o.m||t.merchant,raw:o.raw||t.raw||"",a:t.whole?-t.whole:t.amount,d:t.date,c:o.c||t.category||""})});
     try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify({left,from:w.period_start,payday:w.next_payday,at:w.updated,needs:(w.needs||[]).map(n=>({name:n.name,left:Math.round((n.budget-n.spent)*100)/100})),charges:[...landed.values()]}))}catch(e){}
+    tellRecent(w);
   }
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -1369,6 +1370,24 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     (w.charges||[]).filter(t=>t.amount>=1&&/^Zelle from /.test(t.merchant)&&gapDays(t.date,w.today)<=1).forEach(t=>out.push({id:`in-${t.merchant}-${t.amount}-${t.date.slice(0,7)}`,
       title:`${t.merchant.replace(/^Zelle from /,"")} paid you ${cents(t.amount)}`,text:(t.category||"").replace(/^Paid back · /,"").replace(/^what for\?.*$/,"Say what it was for"),go:"charge:"+t.id}));
     Tracker.notes(JSON.stringify(out))}catch(e){}}
+
+  // The home screen widget opens to his last five (his ask, Dec 25): newest first, his share, same as Charges.
+  // Pictures the app can't read by itself go along as small pngs; a web address goes as it is.
+  const smallPics=new Map();let saidRecent="";
+  function smallPic(t){const k=t.logo||"c:"+catOf(t);if(/^https:/.test(k))return Promise.resolve(k);
+    if(!smallPics.has(k))smallPics.set(k,new Promise(ok=>{
+      const c=t.logo?null:catPic(catOf(t)), full=!c||c.bg==="none", im=new Image(), cv=document.createElement("canvas"), x=cv.getContext("2d"), N=cv.width=cv.height=96;
+      im.onerror=()=>ok("");
+      im.onload=()=>{try{const probe=document.body.appendChild(el("i"));probe.style.color=full?"#fff":c.bg;x.fillStyle=getComputedStyle(probe).color;probe.remove();x.fillRect(0,0,N,N);
+        const w0=im.naturalWidth||N, h0=im.naturalHeight||N, z=(full?N:N*.54)/(full?Math.min(w0,h0):Math.max(w0,h0));
+        x.drawImage(im,(N-w0*z)/2,(N-h0*z)/2,w0*z,h0*z);ok(cv.toDataURL("image/png"))}catch(e){ok("")}};
+      im.src=c?"data:image/svg+xml,"+encodeURIComponent(c.svg.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"').replace(/currentColor/g,"#fff")):t.logo}));
+    return smallPics.get(k)}
+  async function tellRecent(w){try{if(!(window.Tracker&&Tracker.recent))return;
+    const got=new Set(), r=w.recap||{}, five=[w.charges,w.aside,r.charges,r.aside,w.history].flatMap(a=>a||[]).filter(t=>t.id&&!got.has(t.id)&&got.add(t.id))
+      .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,5);
+    const out=await Promise.all(five.map(async t=>({m:t.merchant,a:t.amount>0?t.amount:Math.min(0,t.amount+(t.back||0)),d:t.date,pic:await smallPic(t)})));
+    const s=JSON.stringify(out);if(s!==saidRecent){saidRecent=s;Tracker.recent(s)}}catch(e){}}
 
   // A charge's picture: the store's logo, else its category's icon on that category's color.
   function chargePic(t){const p=el("span","cp"), c=catOf(t), icon=()=>{const i=catPic(c);p.innerHTML=i.svg;p.style.background=i.bg;p.style.borderColor="transparent"};
