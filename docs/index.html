@@ -1296,7 +1296,10 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     if(quiet)return;
     // The Tracker app's instant alerts use these to say what's left; it stays on the phone.
     tellApp(w);
-    try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify({left,from:w.period_start,payday:w.next_payday,at:w.updated,needs:(w.needs||[]).map(n=>({name:n.name,left:Math.round((n.budget-n.spent)*100)/100})),charges:w.charges.slice(0,80).map(t=>({id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}))}))}catch(e){}
+    // The ones a bill or a fund paid go along too, at what the bank took, so the app knows they've landed and stops taking them off.
+    const landed=new Map(w.charges.slice(0,80).map(t=>[t.id,{id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}]));
+    [...(w.aside||[]),...((w.recap||{}).aside||[]).filter(t=>gapDays(t.date,w.today)<5)].forEach(t=>{const o=landed.get(t.id)||{};landed.set(t.id,{id:t.id,m:o.m||t.merchant,raw:o.raw||t.raw||"",a:t.whole?-t.whole:t.amount,d:t.date,c:o.c||t.category||""})});
+    try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify({left,from:w.period_start,payday:w.next_payday,at:w.updated,needs:(w.needs||[]).map(n=>({name:n.name,left:Math.round((n.budget-n.spent)*100)/100})),charges:[...landed.values()]}))}catch(e){}
   }
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
