@@ -1663,7 +1663,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
         rows=m.bills.map(b=>{const r=el("div","row");r.append(el("div","m",b.what),el("div","a out",cents(b.amount)),
           el("div","d",(b.half?"Set aside ✓":b.paid?"Paid ✓":`Due ${fmt(b.due)}`)+(b.card?" · on a card":"")+(b.est?" · estimate":"")));if(b.paid)r.style.opacity=.75;return r});
       }else if(k==="extra"){
-        color="#6B7F2E";if(w.cushion&&w.extra_label==="Cushion")say(`In ${w.cushion.where}, not for spending`);
+        color="#6B7F2E";if(w.cushion&&w.extra_label==="Just in case")say(`In ${w.cushion.where}, not for spending`);
         [["Paycheck",m.pc.amount],["Bills",-(m.paid+m.due)],["Spending money",-w.per_period],...(w.extra_in?[["Kept for spending",-w.extra_in]]:[])].forEach(([a,v])=>{const r=el("div","row");r.append(el("div","m",a),el("div","a "+(v<0?"out":"in"),(v<0?"−":"")+cents(v)));rows.push(r)});
       }else if(k==="needs"){
         color="var(--teal)";rows=(w.needs||[]).map(n=>{const r=el("div","row");r.append(el("div","m",n.name),el("div","a",cents(n.budget)));return r});
@@ -2544,7 +2544,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
         const way=(a.on_way||[]).map(x=>`${x.amount<0?"−":"+"}${cents(Math.abs(x.amount))} ${x.what}`);
         r.append(bd,el("div","m",`${a.name} ··${a.mask}`),el("div","a"+(card&&a.balance<0?" in":""),(card&&a.balance<0?"+":"")+money(Math.abs(a.balance))));
         if(way.length)r.append(el("div","d way","On the way: "+way.join(" · ")));
-        if(w.cushion&&w.cushion.mask===a.mask)r.append(el("div","d kept",`${money(w.cushion.amount)} of this is your cushion, not for spending`));
+        if(w.cushion&&w.cushion.mask===a.mask)r.append(el("div","d kept",`${money(w.cushion.amount)} of this is just in case, not for spending`));
         const info=[];if(a.pending&&a.pending.count)info.push(`Includes ${cents(a.pending.total)} pending (${a.pending.count})`);
         const bk=(w.banks||[]).find(b=>b.slug&&b.slug===bank&&b.seen);if(bk)info.push("Bank reported "+since(bk.seen));else if(a.as_of)info.push("Updated "+ago(a.as_of));if(info.length)r.append(el("div","d",info.join(" · ")));if(everyCharge(w).some(t=>t.mask===a.mask)){tap(r,()=>goCharges(a.mask));r.classList.add("goes")}A.appendChild(r)})};
     kinds.forEach(([t,title])=>grp(title,w.accounts.filter(a=>a.type===t),t==="credit"));
@@ -2736,6 +2736,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
   // Logos for his own money, so they sit next to the stores' without looking like placeholders.
   const LOGO={
     bills:'<rect width="48" height="48" fill="#2457F5"/><path d="M13 7h22a2 2 0 0 1 2 2v32l-4.33-3.6L28.3 41 24 37.4 19.7 41l-4.37-3.6L11 41V9a2 2 0 0 1 2-2z" fill="#fff"/><path d="M28.6 16.8c-.5-2-2.3-3.1-4.6-3.1-2.7 0-4.7 1.4-4.7 3.7 0 5 9.6 2.5 9.6 7.5 0 2.4-2.1 3.9-4.9 3.9-2.5 0-4.5-1.2-5-3.3M24 10.9v20.7" fill="none" stroke="#2457F5" stroke-width="3.3" stroke-linecap="round"/>',
+    case:'<rect width="48" height="48" fill="#5B3FD6"/><path d="M18 15v-3a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="none" stroke="#FFC93C" stroke-width="3.400"/><rect x="7" y="15" width="34" height="24" rx="5" fill="#FFC93C"/><path d="M7 25h34" stroke="#C98500" stroke-width="2.600"/><circle cx="24" cy="26" r="6.500" fill="#fff"/><path d="M24 21.500v9M26.400 23.500c-.5-1-4.600-1.200-4.600 1s4.800 1 4.800 3.200-4.400 2-5 .6" fill="none" stroke="#5B3FD6" stroke-width="1.700" stroke-linecap="round"/>',
     save:'<rect width="48" height="48" fill="#5B3FD6"/><path d="M7 10.5c0-1.5 1.5-2.4 2.9-1.8C18.5 12 29.5 12 38.1 8.7c1.4-.6 2.9.3 2.9 1.8 0 .5-.2 1-.5 1.5-2.9 7.6-2.9 16.4 0 24 .3.5.5 1 .5 1.5 0 1.5-1.5 2.4-2.9 1.8-8.6-3.3-19.6-3.3-28.2 0-1.4.6-2.9-.3-2.9-1.8 0-.5.2-1 .5-1.5 2.9-7.6 2.9-16.4 0-24-.3-.5-.5-1-.5-1.5z" fill="#FFC93C"/><path d="M24 24 15.5 17M24 24l8.5-7M24 24l-8.5 7M24 24l8.5 7" stroke="#E09A00" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.6" fill="#5B3FD6"/>',
     cart:'<rect width="48" height="48" fill="#0A8F8F"/><path d="M12.5 24V10.5a4.25 4.25 0 0 1 8.5 0V24z" fill="#F6C177"/><path d="M14 13h5.5M14 18h5.5" stroke="#C98534" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 24c-4.5-5-4.5-12.5.5-18.5 4.5 5 5.5 12 3 18.5z" fill="#7BE36B"/><path d="M29 24c0-7 2.5-11.5 8.5-13.5 1.5 6.5-.5 11.5-4.5 13.5z" fill="#35B84B"/><path d="M7.5 21.5h33l-2 18.2a3.6 3.6 0 0 1-3.6 3.3H13.1a3.6 3.6 0 0 1-3.6-3.3z" fill="#fff"/><path d="M18 28.5a6 6 0 0 0 12 0" fill="none" stroke="#0A8F8F" stroke-width="3" stroke-linecap="round"/>',
     fuel:'<rect width="48" height="48" fill="#FFCB05"/><path d="M10 40V11a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v29z" fill="#E02B20"/><rect x="14" y="11.5" width="12" height="9" rx="1.5" fill="#fff"/><rect x="7.5" y="38" width="25" height="4" rx="2" fill="#8E1610"/><path d="M30 24h2.5a3 3 0 0 1 3 3v5.5a2.75 2.75 0 0 0 5.5 0V17l-6-6" fill="none" stroke="#8E1610" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -2756,8 +2757,8 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
         amt:null,set:w.rolled_over,pic:logo("start"),prev});
       S.push({k:"in",big:true,date:pc.date,what:"Paycheck lands",sub:"Deposited in Chase checking",amt:pc.amount,bank:"chase"});
       keyed(m.head.filter(p=>p.key!=="over"&&p.key!=="fundover")).forEach(p=>S.push({k:"aside",key:p.key,date:w.period_start,what:p.label,
-        sub:p.key==="bills"?"Half of each monthly bill, plus this cycle's moves":p.key==="extra"?(p.label==="Cushion"?"Reserved, not for spending":"Kept out of spending money"):p.key==="needs"?"This paycheck's groceries & gas money":"Set aside on payday",
-        amt:-p.v,c:p.c,pic:p.key==="bills"?logo("bills"):p.key==="extra"?logo("save"):p.key==="needs"?logo("cart"):p.key==="fund"?fundLogo(w):sicon("out",p.c)}));
+        sub:p.key==="bills"?"Half of each monthly bill, plus this cycle's moves":p.key==="extra"?(p.label==="Just in case"?"Reserved, not for spending":"Kept out of spending money"):p.key==="needs"?"This paycheck's groceries & gas money":"Set aside on payday",
+        amt:-p.v,c:p.c,pic:p.key==="bills"?logo("bills"):p.key==="extra"?logo(p.label==="Just in case"?"case":"save"):p.key==="needs"?logo("cart"):p.key==="fund"?fundLogo(w):sicon("out",p.c)}));
       const over0=w.fund_over+(w.fund_change?w.fund_change.amount:0);
       if(over0>0.005)S.push({k:"aside",key:"fundover",date:w.period_start,what:`${(w.fund&&w.fund.name)||"Fund"} went over`,sub:"The fund ran out, so the rest comes from spending money",amt:-over0,c:"var(--warn)",pic:fundLogo(w)});
       if(w.fund_back>0.005)S.push({k:"in",key:"fundback",date:w.period_start,what:`${(w.fund&&w.fund.name)||"Fund"} leftover`,sub:"What the fund didn't use, back to spending money",amt:w.fund_back,pic:fundLogo(w)});
