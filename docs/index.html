@@ -352,6 +352,12 @@ h2{font:700 16px/1.25 var(--body);margin:0}
 @keyframes amt{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:translateY(-30px);opacity:0}}
 @keyframes coinin{0%{transform:translate(var(--x),60vh) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(0,0) rotate(540deg) scale(.4);opacity:0}}
 @keyframes coinout{0%{transform:translate(0,0) scale(.5);opacity:1}30%{transform:translate(calc(var(--x)*.5),-18vh) rotate(200deg) scale(1);opacity:1}100%{transform:translate(var(--x),70vh) rotate(720deg);opacity:0}}
+.coins .dmg{position:absolute;font:800 44px/1 var(--display);color:var(--bad);-webkit-text-stroke:7px var(--surface);paint-order:stroke fill;white-space:nowrap;animation:dmg 1.7s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes dmg{0%{transform:translate(-50%,-60%) scale(.4);opacity:0}14%{transform:translate(-50%,8%) scale(1.3);opacity:1}26%{transform:translate(-50%,14%) scale(1)}70%{transform:translate(-50%,60%) scale(1);opacity:1}100%{transform:translate(-50%,190%) scale(.94);opacity:0}}
+.coins .chip{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B0,#F2C230 45%,#B8860B);display:grid;place-items:center;font:800 13px/1 var(--body);color:#7A5A00;opacity:0;animation:chip 1.15s cubic-bezier(.2,.6,.5,1) var(--d) forwards}
+@keyframes chip{0%{transform:translate(0,0) scale(.6);opacity:1}38%{transform:translate(calc(var(--x)*.7),var(--y)) rotate(180deg);opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translate(calc(var(--x)*1.3),62vh) rotate(560deg);opacity:0}}
+.big.ow{color:var(--bad)!important;transition:none}.hero.hit{animation:hit .55s linear}
+@keyframes hit{0%,100%{transform:none}10%{transform:translate(-11px,4px) rotate(-.9deg)}25%{transform:translate(10px,-5px) rotate(.8deg)}40%{transform:translate(-8px,3px)}55%{transform:translate(6px,-2px)}70%{transform:translate(-4px,1px)}85%{transform:translate(2px,0)}}
 @media (prefers-reduced-motion:reduce){.coins .coin{display:none}.coins .amt{animation:none}}
 .sheet .btns button.later{border:0;background:none;color:var(--muted);padding:6px}
 .sheet .btns a{display:block;text-align:center;text-decoration:none;font:600 15px var(--body);padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
@@ -1156,7 +1162,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
   function lineRest(){const L=LN;if(!L)return;lnBusy=false;const a=L.ev.map(e=>e.a);
     if(L.z){L.V=null;linePaint(L,L.start,a,null);L.V=lineBox(L,L.z)}else L.V=null;
     linePaint(L,L.start,a,null);if(L.z)lineMarks(L);else{linePics(L);lineDim(L,null)}$("dl").classList.toggle("zoom",!!L.z);
-    bigTo(L.left);$("bigv").classList.toggle("warn",Math.round(L.left)>=0&&L.left<L.w.allowance*0.1);if(L.z)lineZoomed(L);else lineDay(L,lnSel==null?L.home:lnSel);heroText(L.w)}
+    if(!ndHit)bigTo(L.left+(bigTo.held||0));$("bigv").classList.toggle("warn",Math.round(L.left)>=0&&L.left<L.w.allowance*0.1);if(L.z)lineZoomed(L);else lineDay(L,lnSel==null?L.home:lnSel);heroText(L.w)}
   // The words around the number. While he drags, they're about the day under his finger.
   function heroText(w,i){const L=LN, left=L.left, d=w.days_to_payday, over=Math.round(left)<0, per=d>0?Math.floor(left/d):0;
     if(i!=null){const k=isoOn(w.period_start,i), n=gapDays(k,w.next_payday);$("eyev").textContent="Left on "+fmt(k);$("togo").textContent=n<1?"Payday":`${n} day${n===1?"":"s"} to payday`;return}
@@ -1179,7 +1185,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
       if(at>=0&&todo.length&&j>=done&&done<todo.length){const e=L.ev[todo[done]];done++;lineDay(L,e.i,L.ev.filter((x,i)=>!todo.includes(i)||todo.indexOf(i)<done));
         const c=$("dl-day").querySelectorAll(".c");if(c.length)c[c.length-1].animate([{transform:"translateY(-10px) scale(.7)",opacity:0},{transform:"none",opacity:1}],{duration:260,easing:"cubic-bezier(.2,1.4,.4,1)"});
         if(e.el)e.el.style.opacity=1}
-      const v=linePaint(L,start,a,null);bigTo(v);$("eyev").textContent=Math.round(v)<0?"Over until payday":"Left until payday";
+      const v=linePaint(L,start,a,null);if(!ndHit)bigTo(v+Math.min(bigTo.held||0,L.ev.reduce((n,e,i)=>e.s.key==="envover"?n+was.a[i]-a[i]:n,0)));$("eyev").textContent=Math.round(v)<0?"Over until payday":"Left until payday";
       if(at>=todo.length*ms){lineRest();return}
       lnRaf=requestAnimationFrame(f)};
     lnRaf=requestAnimationFrame(f);
@@ -1258,11 +1264,18 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     b.prepend(w);w.animate([{transform:"translate(-50%,-50%) scale(0)",opacity:.2},{transform:"translate(-50%,-50%) scale(1)",opacity:0}],{duration:650,easing:"ease-out"}).onfinish=()=>w.remove();
     iconMove(b)}));
   let last=null;
+  // What the Tracker app needs to say what's left the second his bank reports a purchase. The ones a bill or a fund paid
+  // go along too, at what the bank took, so the app knows they've landed and stops taking them off.
+  function said(w){const landed=new Map((w.charges||[]).filter(t=>!t.just).slice(0,80).map(t=>[t.id,{id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}]));
+    [...(w.aside||[]),...((w.recap||{}).aside||[]).filter(t=>gapDays(t.date,w.today)<5)].forEach(t=>{const o=landed.get(t.id)||{};landed.set(t.id,{id:t.id,m:o.m||t.merchant,raw:o.raw||t.raw||"",a:t.whole?-t.whole:t.amount,d:t.date,c:o.c||t.category||""})});
+    return {left:w.left+((w.owed&&w.owed.total)||0),from:w.period_start,payday:w.next_payday,at:w.updated,needs:(w.needs||[]).map(n=>({name:n.name,left:Math.round((n.budget-n.spent)*100)/100})),charges:[...landed.values()]}}
   function render(w){last=w;
     // The big number counts money people owe him too, until it lands (the line under it says so).
     const cap=w.allowance, left=w.left+((w.owed&&w.owed.total)||0);
     const over=Math.round(left)<0;$("big").textContent=money(left);$("eyebrow").textContent="Left until payday";$("pill").textContent=over?"Over until payday":left<cap*0.1?"Running low":"";
-    bigTo(left);part("line",()=>drawLine(w));
+    // A budget that just went over: the number waits where it was until he takes the hit, or lets go of it by itself.
+    if(!ndHit){ndHeld=bigTo.held=location.hash?0:overSum(w);if(ndHeld){const go=()=>{if(lnBusy)setTimeout(go,1500);else if(ndHeld&&!ndHit&&$("nd-sheet").hidden)ndHold(0)};clearTimeout(ndHold.t);ndHold.t=setTimeout(go,6000)}}
+    bigTo(left+(bigTo.held||0));part("line",()=>drawLine(w));
     // Before the first charge there's no Story yet, so the button plays the last paycheck's.
     const fresh0=w.recap&&!(w.charges||[]).some(t=>t.date>=w.period_start), hs=$("home-story");hs.lastElementChild.textContent=fresh0?"Last Story":"Story";hs.onclick=()=>openStory(fresh0?w.recap:w);
     const d=w.days_to_payday, next=day(w.next_payday).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
@@ -1288,11 +1301,8 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     if(quiet)return;
     // The Tracker app's instant alerts use these to say what's left; it stays on the phone.
     tellApp(w);
-    // The ones a bill or a fund paid go along too, at what the bank took, so the app knows they've landed and stops taking them off.
-    const landed=new Map(w.charges.slice(0,80).map(t=>[t.id,{id:t.id,m:t.merchant,raw:t.raw||"",a:t.amount,d:t.date,c:t.category}]));
-    [...(w.aside||[]),...((w.recap||{}).aside||[]).filter(t=>gapDays(t.date,w.today)<5)].forEach(t=>{const o=landed.get(t.id)||{};landed.set(t.id,{id:t.id,m:o.m||t.merchant,raw:o.raw||t.raw||"",a:t.whole?-t.whole:t.amount,d:t.date,c:o.c||t.category||""})});
-    try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify({left,from:w.period_start,payday:w.next_payday,at:w.updated,needs:(w.needs||[]).map(n=>({name:n.name,left:Math.round((n.budget-n.spent)*100)/100})),charges:[...landed.values()]}))}catch(e){}
-    tellRecent(w);
+    try{if(window.Tracker&&Tracker.charges)Tracker.charges(JSON.stringify(w._said||said(w)))}catch(e){}
+    tellRecent(w);tellBalances(w);
   }
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -1348,19 +1358,19 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     b.onclick=()=>(c.from||[]).length?showMoves(w,true):goTo("bills")}
   // The Tracker app turns these into phone alerts, once each.
   function tellApp(w){try{if(!(window.Tracker&&Tracker.notes))return;const out=[], c=w.cover;
-    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:coverText(c),go:(c.from||[]).length?"moves":"bills"});
+    if(c&&c.short>=1&&!coverSent(w))out.push({id:`cover-from-${w.period_start}-${Math.floor(c.short/250)}`,title:coverTitle(c),text:coverText(c),go:(c.from||[]).length?"moves":"bills",kind:"move"});
     returnsNow(w).forEach(r=>{const n=r.by?daysTo(r.by,w):99;
-      if(r.state==="send"&&n>=0&&n<=7)out.push({id:`ret-${r.id}-${n<=1?1:n<=3?3:7}`,title:`Return by ${longDay(r.by)}`,text:`${r.what}, ${cents(r.amount)}`,go:"returns"});
-      if(r.late)out.push({id:`late-${r.id}`,title:"A refund is late",text:`${r.what}, ${cents(r.amount)}`,go:"returns"})});
-    (w.banks||[]).filter(b=>!b.ok&&b.login).forEach(b=>out.push({id:`bank-${b.name}-${w.period_start}`,title:`${b.name} needs reconnecting`,text:"Its charges and balances have stopped updating",go:"accounts"}));
+      if(r.state==="send"&&n>=0&&n<=7)out.push({id:`ret-${r.id}-${n<=1?1:n<=3?3:7}`,title:`Return by ${longDay(r.by)}`,text:`${r.what}, ${cents(r.amount)}`,go:"returns",kind:"return"});
+      if(r.late)out.push({id:`late-${r.id}`,title:"A refund is late",text:`${r.what}, ${cents(r.amount)}`,go:"returns",kind:"return"})});
+    (w.banks||[]).filter(b=>!b.ok&&b.login).forEach(b=>out.push({id:`bank-${b.name}-${w.period_start}`,title:`${b.name} needs reconnecting`,text:"Its charges and balances have stopped updating",go:"accounts",kind:"bank"}));
     const age=gapDays(w.period_start,w.today), mv=openMoves(w).filter(m=>m.kind==="payday");
-    if(age<=2&&mv.length)out.push({id:`payday-${w.period_start}`,title:`Payday, move ${whole(mv.reduce((n,m)=>n+m.amount,0))}`,text:mv.map(m=>`${whole(m.amount)} to ${fullAcct(m.to)}`).join("\n"),go:"moves"});
-    if(age<=3&&w.overspend&&w.rolled_over<0)out.push({id:`last-${w.period_start}`,title:`Last paycheck went ${money(-w.rolled_over)} over`,text:"It comes out of this one. Tap for what did it",go:"overspend"});
-    overOpen(w).forEach(n=>out.push({id:`over-${n.period}-${n.name}-${Math.floor(n.over/25)}`,title:`${n.name} is ${money(n.over)} over`,text:"It comes out of spending money",go:"over:"+n.name}));
-    const lo=w.needs_leftover;if(lo&&!store("wallet.cashin."+lo.month))out.push({id:`left-${lo.month}`,title:`${money(lo.amount)} left from groceries & gas`,text:"Add it to spending money?",go:"leftover"});
+    if(age<=2&&mv.length)out.push({id:`payday-${w.period_start}`,title:`Payday, move ${whole(mv.reduce((n,m)=>n+m.amount,0))}`,text:mv.map(m=>`${whole(m.amount)} to ${fullAcct(m.to)}`).join("\n"),go:"moves",kind:"move"});
+    if(age<=3&&w.overspend&&w.rolled_over<0)out.push({id:`last-${w.period_start}`,title:`Last paycheck went ${money(-w.rolled_over)} over`,text:"It comes out of this one. Tap for what did it",go:"overspend",kind:"hit"});
+    overOpen(w).forEach(n=>out.push({id:`over-${n.period}-${n.name}-${Math.floor(n.over/25)}`,title:`${n.name} is ${money(n.over)} over`,text:"It comes out of spending money",go:"over:"+n.name,kind:"hit",name:n.name,over:n.over}));
+    const lo=w.needs_leftover;if(lo&&!store("wallet.cashin."+lo.month))out.push({id:`left-${lo.month}`,title:`${money(lo.amount)} left from groceries & gas`,text:"Add it to spending money?",go:"leftover",kind:"in"});
     // Money someone sent him, the day it shows up.
     (w.charges||[]).filter(t=>t.amount>=1&&/^Zelle from /.test(t.merchant)&&gapDays(t.date,w.today)<=1).forEach(t=>out.push({id:`in-${t.merchant}-${t.amount}-${t.date.slice(0,7)}`,
-      title:`${t.merchant.replace(/^Zelle from /,"")} paid you ${cents(t.amount)}`,text:(t.category||"").replace(/^Paid back · /,"").replace(/^what for\?.*$/,"Say what it was for"),go:"charge:"+t.id}));
+      title:`${t.merchant.replace(/^Zelle from /,"")} paid you ${cents(t.amount)}`,text:(t.category||"").replace(/^Paid back · /,"").replace(/^what for\?.*$/,"Say what it was for"),go:"charge:"+t.id,kind:"in"}));
     Tracker.notes(JSON.stringify(out))}catch(e){}}
 
   // The home screen widget opens to his last five (his ask, Dec 25): newest first, his share, same as Charges.
@@ -1376,10 +1386,16 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
       im.src=c?"data:image/svg+xml,"+encodeURIComponent(c.svg.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"').replace(/currentColor/g,"#fff")):t.logo}));
     return smallPics.get(k)}
   async function tellRecent(w){try{if(!(window.Tracker&&Tracker.recent))return;
-    const got=new Set(), r=w.recap||{}, five=[w.charges,w.aside,r.charges,r.aside,w.history].flatMap(a=>a||[]).filter(t=>t.id&&!got.has(t.id)&&got.add(t.id))
+    const got=new Set(), r=w.recap||{}, five=[w.charges,w.aside,r.charges,r.aside,w.history].flatMap(a=>a||[]).filter(t=>t.id&&!t.just&&!got.has(t.id)&&got.add(t.id))
       .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,5);
     const out=await Promise.all(five.map(async t=>({m:t.merchant,a:t.amount>0?t.amount:Math.min(0,t.amount+(t.back||0)),d:t.date,pic:await smallPic(t)})));
     const s=JSON.stringify(out);if(s!==saidRecent){saidRecent=s;Tracker.recent(s)}}catch(e){}}
+
+  // The phone's balances notification: every account with money in it or owed on it (his ask, Dec 26).
+  const acctName=a=>{const n=a.name.replace(/\b(CHASE|SAVINGS|TOTAL|CHECKING)\b/g,x=>x[0]+x.slice(1).toLowerCase()).replace(/ Account$/,""), b=(BANKS[a.bank]||{}).n||"";return a.type!=="depository"||!b||n.toLowerCase().startsWith(b.toLowerCase())?n:b+" "+n};
+  function tellBalances(w){try{if(!(window.Tracker&&Tracker.balances))return;
+    const of=t=>(w.accounts||[]).filter(a=>a.type===t&&Math.abs(a.balance||0)>=0.005).map(a=>({n:acctName(a),a:Math.round(a.balance*100)/100}));
+    Tracker.balances(JSON.stringify({at:w.updated,cash:of("depository"),cards:of("credit"),invest:of("investment")}))}catch(e){}}
 
   // A charge's picture: the store's logo, else its category's icon on that category's color.
   function chargePic(t){const p=el("span","cp"), c=catOf(t), icon=()=>{const i=catPic(c);p.innerHTML=i.svg;p.style.background=i.bg;p.style.borderColor="transparent"};
@@ -1416,7 +1432,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     ["ch-tell","ch-undo","ch-ret"].forEach(i=>$(i).hidden=true);const F=$("ch-facts");F.innerHTML="";rows.filter(r=>r&&r[1]).forEach(r=>factRow(F,r));if(note)F.append(el("p","note",note));$("ch-sheet").hidden=false}
   const paidBy=t=>{const a=t.x&&last&&[...(last.aside||[]),...((last.recap&&last.recap.aside)||[])].find(a=>a.id===t.id);return a&&a.by};
   function chargeSheet(t,s){
-    if(pickReturn&&t.id&&t.amount<0){pickReturn=false;return returnAdd(t)}
+    if(pickReturn&&t.id&&!t.just&&t.amount<0){pickReturn=false;return returnAdd(t)}
     const h=$("ch-head");h.innerHTML="";h.append(chargePic(t),el("div","q",t.merchant));$("ch-sheet").setAttribute("aria-label",t.merchant);
     $("ch-amt").textContent=t.amount>0?"+"+cents(t.amount):minus(-t.amount-(t.back||0));  // his share, like everywhere else
     const F=$("ch-facts");F.innerHTML="";const R=chargeFacts(t,last).slice(t.back&&t.amount<0?0:1);const by=paidBy(t);
@@ -1433,6 +1449,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     else $("ch-tell").textContent=lost?(t.note?"Change what it was for":"Say what it was for"):"Split it or add a note";
     const R0=t.id&&t.amount<0&&returnsNow(last).find(r=>r.id===t.id);$("ch-ret").hidden=!(t.id&&t.amount<0&&(R0||!/^(Food & drink|Gas|Entertainment|Transportation)$/.test(catOf(t))));$("ch-ret").textContent=R0?"See it in Returns":"I'm returning this";
     $("ch-ret").onclick=()=>{$("ch-sheet").hidden=true;if(R0)goTo("returns");else returnAdd(t)};
+    if(t.just)["ch-tell","ch-ret","ch-undo"].forEach(i=>$(i).hidden=true);
     $("ch-sheet").hidden=false}
   // Every charge from the last four months, newest first, with search and filters.
   let chQ="", chCat="", chMax=40, chAcct="";
@@ -1887,7 +1904,19 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
   // in the outbox wins over what the snapshot says.
   // The wallet's numbers with his unsent answers laid over them: a split, a note, a skipped bill.
   let raw=null;
-  function withMine(w0){const q=outbox();if(!q.length)return w0;const w=structuredClone(w0), got=new Set(w.got||[]), r2=n=>Math.round(n*100)/100;
+  function withMine(w0){return withPhone(withAnswers(w0))}
+  // The bank's app tells the phone about a purchase hours before the wallet hears of it, so the phone hands those over and
+  // they count right away: his number, the budget they come out of, the line and the list (his ask, Dec 26: take the damage
+  // the moment it happens). Each one drops out when the real charge lands. Bank balances wait for the bank.
+  const phoneHas=w=>{try{if(window.Tracker&&Tracker.waiting)return Tracker.waiting(JSON.stringify(said(w)))||"[]"}catch(e){}return "[]"};
+  function withPhone(w0){const has=phoneHas(w0);let L=[];try{L=JSON.parse(has)}catch(e){}
+    const w=L.length?structuredClone(w0):{...w0}, r2=n=>Math.round(n*100)/100;w._said=said(w0);w._has=has;
+    L.forEach(x=>{const was=everyCharge(w).find(t=>t.merchant===x.m&&t.amount<0), n=x.k&&(w.needs||[]).find(n=>n.name===x.k), E=n&&w.needs_env;let hit=x.a;
+      if(E){const o=n.over||0;n.spent=r2(n.spent+x.a);n.left=r2(Math.max(0,n.budget-n.spent));n.over=r2(Math.max(0,n.spent-n.budget));hit=r2(n.over-o);E.spent=r2((E.spent||0)+x.a);E.over=r2((E.over||0)+hit)}
+      w.left=r2(w.left-hit);w.spent=r2((w.spent||0)+hit);if(w.next_start!=null)w.next_start=r2(w.next_start-hit);
+      w.charges=[{id:x.id,just:true,merchant:x.m,raw:x.m,amount:-x.a,date:x.d,posted:x.d,category:x.k||(was?catOf(was):"Other"),pending:true,tip:0,back:0,back_due:0,linked:0,logo:was&&was.logo||null,icon:was&&was.icon||null,mask:""},...(w.charges||[])]});
+    return w}
+  function withAnswers(w0){const q=outbox();if(!q.length)return w0;const w=structuredClone(w0), got=new Set(w.got||[]), r2=n=>Math.round(n*100)/100;
     q.filter(a=>!got.has(a.rid)).forEach(a=>{const t=everyCharge(w).find(t=>t.id===a.id);
       if(t&&a.note)t.note=a.note;
       if(t&&t.amount<0&&/^(split|solo|undo)$/.test(a.answer)){const O=w.owed=w.owed||{total:0,all:0,items:[]}, his=t.ans&&t.ans.a==="split"&&t.back_due||0;
@@ -2217,6 +2246,27 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     clearTimeout(coins.t);coins.t=setTimeout(()=>{C.hidden=true;C.innerHTML=""},2300);
   }
 
+  // The wallet takes the hit for a budget that went over: the number before it, the amount coming off, the number after (his ask, Dec 26).
+  // Behind the question the number waits at "before"; saying yes knocks it down, anything else puts it where it really is.
+  let ndHeld=0, ndHit=false;
+  const overPop=w=>{const a=store("wallet.overack")||{}, z=store("wallet.overnap")||{};return overOpen(w).filter(n=>n.over-(z[n.period+"|"+n.name]||0)>=1).map(n=>({n,d:n.over-(a[n.period+"|"+n.name]||0)}))};
+  const overSum=w=>Math.round(overPop(w).reduce((s,x)=>s+x.d,0)*100)/100;
+  const ndLeft=()=>LN?LN.left:last?last.left:0;
+  function ndHold(x){ndHeld=bigTo.held=x;if(!x){if(!ndHit)bigTo(ndLeft());return}bigTo(ndLeft()+x);
+    if(!ndHold.on){ndHold.on=new MutationObserver(()=>{if($("nd-sheet").hidden&&ndHeld&&!ndHit)ndHold(0)});ndHold.on.observe($("nd-sheet"),{attributes:true,attributeFilter:["hidden"]})}}
+  function takeHit(d,then){
+    const to=ndLeft()+ndHeld-d, from=to+d, b=$("bigv"), H=b.closest(".hero"), C=$("coins"), end=()=>{ndHit=false;H.classList.remove("hit");b.classList.remove("ow");ndHeld=bigTo.held=Math.max(0,ndHeld-d);bigTo(ndLeft()+ndHeld);then();if($("nd-sheet").hidden)ndHold(0)};
+    ndHit=true;bigTo(from);if(calm){coins(d,false);return setTimeout(end,900)}
+    const g=document.createRange();g.selectNodeContents(b);const q=g.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2;
+    setTimeout(()=>{
+      C.innerHTML="";C.hidden=false;const m=el("div","dmg","−"+money(d));m.style.left=x+"px";m.style.top=q.bottom+"px";C.append(m);  // it falls off the number
+      for(let i=0;i<18;i++){const c=el("i","chip","$"), s=(i%2?1:-1)*(18+Math.random()*120);c.style.left=x+"px";c.style.top=y+"px";
+        c.style.setProperty("--x",s+"px");c.style.setProperty("--y",-(40+Math.random()*90)+"px");c.style.setProperty("--d",Math.random()*.16+"s");C.append(c)}
+      H.classList.add("hit");b.classList.add("ow");try{navigator.vibrate&&navigator.vibrate([90,50,40])}catch(e){}
+      const t0=performance.now(), step=t=>{if(!ndHit)return;const k=Math.min(1,Math.max(0,(t-t0-150)/750));b.textContent=money(from-d*(1-Math.pow(1-k,3)));b.classList.toggle("bad",Math.round(from-d*k)<0);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+      clearTimeout(coins.t);coins.t=setTimeout(()=>{C.hidden=true;C.innerHTML="";end()},1750)},420);
+  }
+
   // Groceries & gas envelope: going over asks him to okay the wallet paying it; a month that
   // ended under asks whether to add what's left to the wallet (his rules, Nov 23).
   const overOpen=w=>{if(!w.needs_env)return [];const acked=store("wallet.overack")||{};
@@ -2233,9 +2283,9 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
       $("nd-q").textContent=`${n.name} went ${money(more)} over`;
       ndRows([["Budget",money(n.budget)],["Spent",money(-n.spent)],[n.name,money(-n.over)]]);
       $("nd-yes").textContent=`Take ${money(more)} from spending money`;$("nd-yes").className="main minus";$("nd-no").textContent="Not now";
-      $("nd-yes").onclick=()=>{const a=store("wallet.overack")||{};a[n.period+"|"+n.name]=n.over;store("wallet.overack",a);sheet.hidden=true;setTimeout(()=>needsPop(w),500)};
+      $("nd-yes").onclick=()=>{const a=store("wallet.overack")||{};a[n.period+"|"+n.name]=n.over;store("wallet.overack",a);ndHit=true;sheet.hidden=true;takeHit(more,()=>needsPop(w))};
       $("nd-no").onclick=ndLater=()=>{const z=store("wallet.overnap")||{};z[n.period+"|"+n.name]=n.over;store("wallet.overnap",z);sheet.hidden=true};
-      sheet.hidden=false;return}
+      sheet.hidden=false;ndHold(more+overPop(w).filter(x=>x.n.name!==n.name).reduce((s,x)=>s+x.d,0));return}
     if(lo&&!store("wallet.cashin."+lo.month)&&(ndForce||loNap!==lo.month)){
       ndLater=()=>{loNap=lo.month;sheet.hidden=true};  // a tap outside isn't an answer
       $("nd-eyebrow").textContent=`Groceries & gas · ${lo.label}`;
@@ -2439,7 +2489,11 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     setTimeout(()=>{r.scrollIntoView({block:"center",behavior:calm?"auto":"smooth"});r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash")},f?280:0)}
   const showOwed=()=>goTo("payments");
   let pendingGo=null, storyEl=null;
+  // The phone heard of a purchase after this page was drawn: count it now, and ask about a budget it broke.
+  function phoneNews(){if(!raw||!last||phoneHas(withAnswers(raw))===last._has)return false;redo();
+    setTimeout(()=>{if(last&&!viewOf()&&!storyEl&&!ndHit&&!document.querySelector(".sheet:not([hidden])"))needsPop(last)},1300);return true}
   window.walletGo=t=>{if(!last){pendingGo=t;return}
+    phoneNews();  // the alert he tapped can be newer than this page
     if(storyEl){storyEl._missed=false;storyEl._close()}
     document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
     const [k,...v]=String(t).split(":"), id=v.join(":");
@@ -2603,7 +2657,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     $("acct-card").hidden=false;
     const row=(a,b,c)=>{const r=el("div","row");r.append(el("div","m",a),el("div","a",b),el("div","d",c));return r};
     // The banks shout some names and leave their own off others.
-    const nice=a=>{const n=a.name.replace(/\b(CHASE|SAVINGS|TOTAL|CHECKING)\b/g,x=>x[0]+x.slice(1).toLowerCase()).replace(/ Account$/,""), b=(BANKS[a.bank]||{}).n||"";return a.type!=="depository"||!b||n.toLowerCase().startsWith(b.toLowerCase())?n:b+" "+n};
+    const nice=acctName;
     const A=$("accts");A.innerHTML="";
     const kinds=[["credit","Cards"],["depository","Cash"],["investment","Investments"]], known=kinds.map(k=>k[0]);
     const grp=(title,list,card)=>{if(!list.length)return;const tot=list.reduce((s,a)=>s+(a.balance||0),0);
@@ -2778,7 +2832,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     ptrGo(far,far>16)},{passive:true});
   addEventListener("touchend",()=>{const go=y0!==null&&far>=PULL;y0=null;far=0;ptrGo(0,false);if(go)$("pull").click()},{passive:true});
   addEventListener("touchcancel",()=>{y0=null;far=0;ptrGo(0,false)},{passive:true});
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load().then(()=>linePlay())});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load().then(()=>{if(!phoneNews())linePlay()})});
   setInterval(()=>{if(document.visibilityState==="visible")load()},300000);
 
   // ---- Paycheck story (his idea, Dec 19). Same numbers as the ring (plan(w)), told in order:
@@ -2826,6 +2880,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     save:'<rect width="48" height="48" fill="#5B3FD6"/><path d="M7 10.5c0-1.5 1.5-2.4 2.9-1.8C18.5 12 29.5 12 38.1 8.7c1.4-.6 2.9.3 2.9 1.8 0 .5-.2 1-.5 1.5-2.9 7.6-2.9 16.4 0 24 .3.5.5 1 .5 1.5 0 1.5-1.5 2.4-2.9 1.8-8.6-3.3-19.6-3.3-28.2 0-1.4.6-2.9-.3-2.9-1.8 0-.5.2-1 .5-1.5 2.9-7.6 2.9-16.4 0-24-.3-.5-.5-1-.5-1.5z" fill="#FFC93C"/><path d="M24 24 15.5 17M24 24l8.5-7M24 24l-8.5 7M24 24l8.5 7" stroke="#E09A00" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.6" fill="#5B3FD6"/>',
     cart:'<rect width="48" height="48" fill="#0A8F8F"/><path d="M12.5 24V10.5a4.25 4.25 0 0 1 8.5 0V24z" fill="#F6C177"/><path d="M14 13h5.5M14 18h5.5" stroke="#C98534" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 24c-4.5-5-4.5-12.5.5-18.5 4.5 5 5.5 12 3 18.5z" fill="#7BE36B"/><path d="M29 24c0-7 2.5-11.5 8.5-13.5 1.5 6.5-.5 11.5-4.5 13.5z" fill="#35B84B"/><path d="M7.5 21.5h33l-2 18.2a3.6 3.6 0 0 1-3.6 3.3H13.1a3.6 3.6 0 0 1-3.6-3.3z" fill="#fff"/><path d="M18 28.5a6 6 0 0 0 12 0" fill="none" stroke="#0A8F8F" stroke-width="3" stroke-linecap="round"/>',
     fuel:'<rect width="48" height="48" fill="#FFCB05"/><path d="M10 40V11a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v29z" fill="#E02B20"/><rect x="14" y="11.5" width="12" height="9" rx="1.5" fill="#fff"/><rect x="7.5" y="38" width="25" height="4" rx="2" fill="#8E1610"/><path d="M30 24h2.5a3 3 0 0 1 3 3v5.5a2.75 2.75 0 0 0 5.5 0V17l-6-6" fill="none" stroke="#8E1610" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    cards:'<rect width="48" height="48" fill="#12305E"/><g transform="rotate(-14 24 22)"><rect x="8" y="9" width="31" height="21" rx="3.6" fill="#FF8A3D"/><path d="M8 14.6h31v4.4H8z" fill="#9C3F08"/></g><rect x="8" y="18" width="33" height="22" rx="3.8" fill="#5BB4FF"/><rect x="12.4" y="23" width="7.4" height="5.8" rx="1.5" fill="#FFD64F"/><path d="M12.6 34.4h11M31 34.4h5.600" stroke="#0B3D73" stroke-width="2.6" stroke-linecap="round"/>',
     start:'<rect width="48" height="48" fill="#33415C"/><path d="M0 40c9-6 19-6 29-3 8 2.500 13 2 19-1v12H0z" fill="#5F739C"/><path d="M15 9v31" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/><path d="M16.700 10c7.500-3.500 13 3.500 21.300.3v14.500c-8.300 3.200-13.800-3.800-21.300-.3z" fill="#FFC93C"/>',
     friday:'<rect width="48" height="48" fill="#111"/><path d="M4.5 8.11L7.67 8.11C8.68 8.11 9.44 8.2 9.95 8.39C10.47 8.57 10.88 8.95 11.2 9.52C11.52 10.08 11.68 11 11.68 12.26C11.68 13.11 11.57 13.7 11.34 14.04C11.12 14.38 10.68 14.63 10.02 14.81C10.75 15.01 11.25 15.34 11.51 15.8C11.77 16.26 11.9 16.97 11.9 17.92L11.9 19.27C11.9 20.25 11.81 20.98 11.62 21.46C11.43 21.93 11.13 22.26 10.72 22.43C10.31 22.61 9.46 22.69 8.18 22.69L4.5 22.69ZM7.68 10.6L7.68 13.85C7.82 13.84 7.92 13.84 8 13.84C8.31 13.84 8.51 13.75 8.6 13.56C8.68 13.38 8.72 12.85 8.72 11.99C8.72 11.53 8.69 11.21 8.62 11.03C8.55 10.85 8.46 10.73 8.34 10.68C8.23 10.64 8.01 10.61 7.68 10.6ZM7.68 16.12L7.68 20.2C8.13 20.18 8.42 20.1 8.54 19.95C8.66 19.8 8.72 19.43 8.72 18.84L8.72 17.48C8.72 16.85 8.67 16.47 8.56 16.34C8.45 16.21 8.15 16.13 7.68 16.12ZM16.23 8.11L16.23 19.77L18.16 19.77L18.16 22.69L13.05 22.69L13.05 8.11ZM24.82 8.11L26.64 22.69L23.38 22.69L23.21 20.07L22.08 20.07L21.88 22.69L18.6 22.69L20.22 8.11ZM23.13 17.49C22.97 15.83 22.81 13.79 22.65 11.36C22.32 14.15 22.12 16.19 22.04 17.49ZM34.6 14.46L31.42 14.46L31.42 11.92C31.42 11.19 31.39 10.73 31.32 10.54C31.25 10.36 31.1 10.27 30.87 10.27C30.61 10.27 30.44 10.38 30.37 10.6C30.3 10.82 30.27 11.3 30.27 12.04L30.27 18.82C30.27 19.53 30.3 19.99 30.37 20.21C30.44 20.42 30.6 20.53 30.85 20.53C31.08 20.53 31.24 20.42 31.31 20.21C31.39 19.99 31.42 19.48 31.42 18.68L31.42 16.85L34.6 16.85L34.6 17.41C34.6 18.92 34.51 20 34.33 20.63C34.16 21.26 33.76 21.81 33.15 22.29C32.54 22.76 31.78 23 30.89 23C29.95 23 29.19 22.8 28.58 22.4C27.98 21.99 27.58 21.44 27.38 20.72C27.18 20.01 27.08 18.94 27.08 17.51L27.08 13.25C27.08 12.2 27.11 11.41 27.18 10.89C27.24 10.36 27.42 9.85 27.72 9.37C28.02 8.88 28.43 8.5 28.96 8.22C29.49 7.94 30.1 7.8 30.79 7.8C31.73 7.8 32.5 8.02 33.11 8.45C33.72 8.88 34.12 9.42 34.32 10.06C34.51 10.71 34.6 11.71 34.6 13.07ZM43.33 8.11L41.5 14.69L43.5 22.69L40.21 22.69L38.92 16.44L38.92 22.69L35.74 22.69L35.74 8.11L38.92 8.11L38.92 13.77L40.34 8.11Z" fill="#fff"/><path d="M4.5 25L9.6 25L9.6 28.04L7.51 28.04L7.51 30.92L9.37 30.92L9.37 33.82L7.51 33.82L7.51 40.2L4.5 40.2ZM10.33 25L12.46 25C13.88 25 14.84 25.07 15.34 25.22C15.85 25.36 16.26 25.73 16.57 26.32C16.89 26.91 17.05 27.85 17.05 29.15C17.05 30.33 16.94 31.13 16.71 31.53C16.49 31.94 16.05 32.19 15.39 32.27C15.99 32.46 16.39 32.72 16.59 33.05C16.8 33.37 16.92 33.67 16.97 33.94C17.02 34.21 17.05 34.96 17.05 36.19L17.05 40.2L14.25 40.2L14.25 35.15C14.25 34.34 14.2 33.83 14.11 33.64C14.01 33.44 13.75 33.35 13.34 33.35L13.34 40.2L10.33 40.2ZM13.34 27.6L13.34 30.98C13.68 30.98 13.91 30.92 14.05 30.8C14.19 30.68 14.25 30.28 14.25 29.61L14.25 28.77C14.25 28.29 14.19 27.98 14.06 27.83C13.93 27.68 13.69 27.6 13.34 27.6ZM21.23 25L21.23 40.2L18.22 40.2L18.22 25ZM22.43 25L24.69 25C26.14 25 27.12 25.09 27.64 25.26C28.15 25.44 28.54 25.73 28.81 26.13C29.07 26.53 29.24 26.97 29.31 27.46C29.37 27.96 29.41 28.92 29.41 30.36L29.41 35.68C29.41 37.05 29.36 37.96 29.26 38.42C29.16 38.88 28.99 39.24 28.75 39.5C28.5 39.76 28.2 39.94 27.85 40.05C27.49 40.15 26.95 40.2 26.23 40.2L22.43 40.2ZM25.44 27.6L25.44 37.6C25.88 37.6 26.15 37.49 26.25 37.26C26.35 37.03 26.4 36.41 26.4 35.39L26.4 29.49C26.4 28.8 26.38 28.36 26.35 28.16C26.31 27.97 26.24 27.83 26.12 27.74C26 27.65 25.77 27.6 25.44 27.6ZM35.73 25L37.45 40.2L34.38 40.2L34.22 37.47L33.14 37.47L32.96 40.2L29.85 40.2L31.38 25ZM34.14 34.77C33.98 33.05 33.83 30.92 33.68 28.39C33.37 31.3 33.18 33.43 33.1 34.77ZM43.5 25L41.3 34.7L41.3 40.2L38.52 40.2L38.52 34.7L36.4 25L39.16 25C39.6 27.97 39.84 29.96 39.9 30.99C40.06 29.37 40.34 27.37 40.73 25Z" fill="#FFD60A"/>',
     wallet:'<rect width="48" height="48" fill="#125C38"/><g transform="rotate(-8 24 17)"><rect x="12" y="7" width="25" height="18" rx="2.5" fill="#fff"/><circle cx="24.5" cy="13" r="4" fill="#25B567"/></g><rect x="5.5" y="16.5" width="37" height="25" rx="5" fill="#3DDC84"/><path d="M5.5 21.5a5 5 0 0 1 5-5h27a5 5 0 0 1 5 5V23h-37z" fill="#25B567"/><path d="M42.5 25H32.5a4.5 4.5 0 0 0 0 9h10z" fill="#125C38"/><circle cx="33" cy="29.5" r="2.2" fill="#FFD60A"/>'};
@@ -2983,6 +3038,8 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
       const row=(k,v,tone,p,go)=>{const r=el(go?"button":"div","r-ir"+(go?" fgo":"")), l=el("span");if(go){r.type="button";r.onclick=go}if(p)l.append(tile(p,28));l.append(el("span",null,k));r.append(l,el("b",tone?"c-"+tone:null,v));d.append(r)};
       if(!rest(s))row("Before",usd(s.before)),row("After",usd(s.after));(s.facts||[]).forEach(f=>f[1]&&row(...f));
       if(s.items){d.append(el("div","r-il",s.half?"What’s in it, half of each":"What’s in it"));if(s.had)row("Saved in it","+"+cents(s.had),"good");s.items.forEach(t=>row(t.what,sgn(t.amt),t.amt>0?"good":null,t.pic))}
+      if(s.cards&&s.cards.length){d.append(el("div","r-il","Cards paid, not counted again"));s.cards.forEach(m=>row(...m))}
+      if(s.moved&&s.moved.length){d.append(el("div","r-il","Moved to savings from it"));s.moved.forEach(m=>row(...m))}
       const from=s.paid?T.filter(t=>t.k==="env"&&t.src===s.paid):[];if(from.length){d.append(el("div","r-il","Paid from it"));from.forEach(t=>row(nameOf(t),sgn(t.amt),null,t.pic,()=>on.tap(t.ref,()=>{})))}
       const born=performance.now(), shut=()=>{if(performance.now()-born<350)return;b.remove();if(closed)closed()};b._shut=shut;x.onclick=shut;b.onclick=e=>{if(e.target===b)shut()};
       const ft=el("div","r-if");ft.append(x);d.append(ft);b.append(d);box.append(b);x.focus({preventScroll:true});
@@ -3258,7 +3315,7 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
     const out=(f.items||[]).filter(i=>i.kind==="spent"||i.kind==="held").map(one), back=(f.items||[]).filter(i=>i.kind==="back").map(one), last=out.pop();  // money back lands before the buy that broke it
     return {bills:{items:bills,half:bills.every(b=>b.half)},needs:{items:needs},fundover:{items:last?[...out,...back,last]:[],had:Math.round(((f.saved||0)+(f.added||[]).reduce((n,a)=>n+a.amount,0))*100)/100,hadOf:f.name}}}
   const hex=v=>String(v||"").replace(/var\((--[\w-]+)\)/g,(_,n)=>getComputedStyle(document.documentElement).getPropertyValue(n).trim());
-  const ridePic=s=>{if(s.bank&&BANKS[s.bank])return {svg:BANKS[s.bank].svg,bg:"#117ACA"};const p=s.pic&&s.pic.svg?{svg:s.pic.svg,bg:hex(s.pic.bg)}:null;return s.img?{src:s.img,alt:p}:p||{svg:logo("wallet").svg,bg:"none"}};
+  const ridePic=s=>{if(s.bank&&BANKS[s.bank])return {svg:BANKS[s.bank].svg,bg:s.bank==="chase"?"#117ACA":BANKS[s.bank].bg||"#650360"};const p=s.pic&&s.pic.svg?{svg:s.pic.svg,bg:hex(s.pic.bg)}:null;return s.img?{src:s.img,alt:p}:p||{svg:logo("wallet").svg,bg:"none"}};
   function rideData(w){
     const G=storyCards(w,true), S=G.S, m=S.m, L=rideLists(w,m), mk=G.steps.findIndex(s=>s.k==="mark"), nx=(w.bills&&w.bills.next)||{}, neg=n=>(n<0?"−":"")+cents(n), sg=n=>(n<0?"−":"+")+cents(n);
     const steps=G.steps.map(s=>{
@@ -3272,6 +3329,10 @@ svg.lg{display:block;width:100%!important;height:100%!important}.nm svg.lg{width
       if(s.k==="start")F.push(["Last paycheck",s.prev?`${fmt(s.prev.payday)} – ${fmt(s.prev.to)}`:""],[s.set<0?"Ended over":"Left over",neg(s.set)]);
       if(s.bank)F.push(["Date",fmt(s.date)],["Into",((w.bills&&w.bills.account)||"Chase Checking").replace(/\s*··/," ")]);
       if(s.k==="mark")G.steps.slice(0,mk).forEach(x=>F.push([x.what,x.k==="start"?neg(x.set):sg(x.amt),null,ridePic(x)]));
+      // Paying a card: each thing on it was counted the day he bought it, so it's listed in Bills and the number doesn't move again (his pick, Dec 26).
+      if(s.key==="bills"){const C=(w.moved_out||[]).filter(x=>x.kind==="card"), twice=C.some((x,i)=>C.findIndex(y=>y.to===x.to)<i);
+        o.cards=C.map(x=>[x.to+(twice?` · ${fmt(x.date)}`:""),"−"+cents(x.amount),null,{svg:logo("cards").svg,bg:"none"}])}
+      if(s.key==="bills")o.moved=(w.moved_out||[]).filter(x=>x.kind==="move").map(x=>[x.to,"−"+cents(x.amount),null,ridePic({bank:/^Chase/.test(x.to)?"chase":"ally"})]);
       if(s.key==="needs"||s.key==="envover")(w.needs||[]).forEach(n=>F.push([n.name,`${cents(n.spent)} of ${cents(n.budget)}`]));
       if(s.key==="extra"&&m.pc)F.push(["Paycheck","+"+cents(m.pc.amount)],["Bills","−"+cents(m.paid+m.due)],["Usual spending money","−"+cents(w.per_period)],...(w.extra_in?[["Extra kept for spending","−"+cents(w.extra_in)]]:[]));
       if(s.k==="ghost")((w.owed&&w.owed.items)||[]).filter(x=>!x.card&&!x.bill).forEach(x=>F.push([`${x.who?x.who+", ":""}${x.what}`,"+"+cents(x.left==null?x.amount:x.left)]));

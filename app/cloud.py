@@ -696,6 +696,8 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         if r.get("fund_part") and r["date"] >= start.isoformat():
             aside.append({"id": r["pid"], "merchant": label(r)[0], "date": r["date"], "amount": -r["fund_part"], "logo": r.get("logo") or None, "whole": r["split_of"],
                           "by": {"src": "fund", "what": next((w for f, x, _, _, _, w in wallet.SPLITS if x == r["split_of"] and f in (r["what"] or "").lower()), "")}})
+    # Card payments and moves to savings since payday: the Story shows them in their own spot, and they never move the number.
+    moved_out = wallet.moved_out(conn, start, today + timedelta(days=1))
     to_move = wallet.money_moves(conn, today)
     cover = wallet.checking_cover(conn, today, bills, to_move)
     to_move += cover.pop("moves")
@@ -717,6 +719,7 @@ def snapshot(conn, today: date, recap: bool = True) -> dict:
         "charges": charges,
         "history": history,
         "aside": aside,
+        "moved_out": moved_out,
         # Answers this run has: the page can stop sending these.
         "got": [r[0] for r in conn.execute("SELECT rid FROM receipts WHERE at >= datetime('now', '-14 days')")],
         "cover": cover,
